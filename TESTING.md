@@ -4,6 +4,12 @@ From the project root with Node 24 and Python 3.12 run `python verify.py`. The s
 
 Install Python Playwright and its Chromium and WebKit browsers with their system dependencies. Run `python test_ui.py` on Linux. It uses system chromium when available and supports WEBKIT_BIN for a local WebKit launcher. Temporary loopback servers shut down before the offline reload. Chromium additionally emulates disconnected networking. WebKit's offline emulation produced an internal reload error, so the WebKit test uses server shutdown alone. No paid CI is needed.
 
-Inspect the resulting /tmp browser screenshots and evidence/ files. Check 375, 390, 430, 768, 820, 1024 and 1440 CSS pixels. Confirm chart labels, station selection, visible focus and warning text. The suite checks viewport overflow, reduced motion, keyboard activation, reset, comparison boundaries, predictions, traces, practice output and assignment checks, restricted syntax, draft/progress persistence, JSON round trip and offline lessons and Python. It refreshes the three tracked Chromium images.
+Inspect the resulting /tmp browser screenshots and evidence/ files. Check 375, 390, 430, 768, 820, 1024 and 1440 CSS pixels. Confirm chart labels, station selection, visible focus and warning text. The suite checks viewport overflow, reduced motion, keyboard activation, reset, comparison boundaries, predictions, traces, practice output and assignment checks, restricted syntax, draft/progress persistence, JSON round trip and offline lessons and Python. It refreshes the original three tracked Chromium images.
 
 For release review also use touch and screen readers on real devices, verify offline installation, test constrained storage and run usability sessions with beginners. Browser widths alone do not certify those behaviours.
+
+## M2 coverage
+
+The same verifier now runs 920 more traces, bringing the total to 2,600. It compares list values, index selection, loop exhaustion, repeated line visits, old and new counter values and accumulated output across the four profiles, all sensors and all comparison operators. Empty list indexing is deliberately excluded from successful traces. The live browser test exercises the resulting IndexError with a singleton and index 1.
+
+After shutting down the server, test_ui.py also builds lists from named inputs, checks the first item, visits readings, replays, pauses, jumps to a specific index, counts ties under two different rules, tests singleton and empty windows, checks the distinction between warnings and faults, runs battery transfer and round-trips M2 evidence. It captures two additional tracked counter images.

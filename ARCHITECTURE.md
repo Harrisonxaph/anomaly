@@ -4,8 +4,14 @@ The browser loads index.html, style.css and native modules. app.js owns page ren
 
 The lesson renderer consumes ordered steps containing line, explanation, variables, condition and cumulative output. Browser calculations are immediate. verify.py executes only trusted template combinations and compares the Python line events and post-line state. Author new templates and add them to verification together.
 
-Challenges launches worker.js as a module for each submission. The small grammar admits assignments, integer and name comparisons, if and print. Reject unsupported syntax before execution. Use fresh MicroPython instances for four cases, each with a 128 KiB Python heap. No imported modules, arbitrary calls, attributes, loops or network operations in the accepted subset. Terminate on cancellation, edit, navigation, completion or six seconds. The heap cap excludes JS and WebAssembly overhead. The worker alone is not a sandbox for unrestricted code. Never broaden syntax without a security review.
+Challenges launches worker.js as a module for each submission. The small grammar admits assignments, integer and name comparisons, if and print. Reject unsupported syntax before execution. Use fresh MicroPython instances for four cases, each with a 128 KiB Python heap. No imported modules, arbitrary calls, attributes, unrestricted loops or network operations in the accepted subset. Terminate on cancellation, edit, navigation, completion or six seconds. The heap cap excludes JS and WebAssembly overhead. The worker alone is not a sandbox for unrestricted code. Never broaden syntax without a security review.
 
 LocalStorage key anomaly holds a validated JSON object. Drafts enter textarea.value, errors go to textContent. Import validates before replacement and asks for confirmation. No analytics, network submission or server persistence. Settings imports up to 5 MB. Storage quotas vary.
 
 sw.js precaches the static shell and offline practice assets. Runtime bytes download in the background but instantiation waits for Run. Bump the cache version for every release. No backend routes or secrets. PWA installation depends on browser support.
+
+## M2 extension
+
+monitoring.js adds pure sequence generation, four lesson templates and exercise cases. app.js selects either trace builder. An index marks the active sample and visit marks a successful loop binding. Jumping reads the stored post-line snapshot, so repeated values at different positions remain distinct. Exhaustion executes the loop header once more. Observation jumps do not create a second simulation clock or automatically grant guided completion.
+
+The worker additionally permits a two-name list literal in the list-building task. Later tasks allow single-digit indexing into readings, one top-level for loop over the supplied short list and the exact counter increment. The exercise runner creates Python lists from trusted numeric fixtures. It still runs actual submitted statements in MicroPython. Unsupported syntax is rejected before execution. No nested loops, methods, user-controlled imports or general calls are enabled.
