@@ -90,3 +90,90 @@ export const engineeringCases = {
     [[[5, 5, 5], 0, 1], true, "zero current flow"],
   ],
 };
+
+// The eighth qualification check is generated from the frozen final period.
+export const qualificationCases = [
+  [[[], 82, 7], [0, 0, 0], "empty packet"],
+  [
+    [
+      [
+        [null, 4],
+        [80, null],
+        [null, null],
+      ],
+      82,
+      7,
+    ],
+    [3, 0, 0],
+    "missing sensor partners",
+  ],
+  [
+    [
+      [
+        [121, 9],
+        [85, 13],
+        [-1, 5],
+        [75, -1],
+      ],
+      82,
+      7,
+    ],
+    [4, 0, 0],
+    "rejected readings take precedence",
+  ],
+  [
+    [
+      [
+        [82, 7],
+        [80, 7],
+        [82, 6],
+        [0, 0],
+      ],
+      82,
+      7,
+    ],
+    [0, 0, 4],
+    "ties and measured zero",
+  ],
+  [
+    [
+      [
+        [83, 1],
+        [70, 8],
+        [83, 8],
+        [70, 1],
+      ],
+      82,
+      7,
+    ],
+    [0, 3, 1],
+    "either feature trips the rule",
+  ],
+  [
+    [
+      [
+        [75, 6],
+        [72, 2.5],
+        [85, 5],
+      ],
+      72,
+      5,
+    ],
+    [0, 2, 1],
+    "changed limits",
+  ],
+  [
+    [
+      [
+        [120, 12],
+        [0, 1],
+        [80, 13],
+        [null, 2],
+      ],
+      86,
+      8,
+    ],
+    [2, 1, 1],
+    "quality endpoints and mixed coverage",
+  ],
+];

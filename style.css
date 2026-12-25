@@ -1065,3 +1065,105 @@ textarea {
 .engineering-grid .hint {
   margin-top: 0.7rem;
 }
+
+.qualification-intro {
+  margin-bottom: 1rem;
+}
+.qualification-steps {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.qualification-observation,
+.qualification-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.qualification-observation div {
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.qualification-table th:nth-child(2) {
+  width: 20%;
+}
+#qualificationEditor {
+  min-height: 15rem;
+  white-space: pre;
+}
+#qualificationReview {
+  min-height: 6rem;
+}
+.qualification-list {
+  padding-left: 1.3rem;
+}
+.qualification-list li + li {
+  margin-top: 0.35rem;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 5;
+  top: 0.5rem;
+  left: 0.5rem;
+  transform: translateY(-180%);
+  padding: 0.65rem 1rem;
+  color: #07101c;
+  background: #8af2ff;
+  border-radius: 0.35rem;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.qualification-table,
+.qualification-workshop-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  text-align: left;
+}
+.qualification-table caption,
+.qualification-workshop-table caption {
+  text-align: left;
+  margin-bottom: 0.5rem;
+}
+.qualification-table th,
+.qualification-table td,
+.qualification-workshop-table th,
+.qualification-workshop-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.35rem;
+  vertical-align: top;
+}
+.qualification-table th:first-child {
+  width: 12%;
+}
+.qualification-table th:nth-child(2) {
+  width: 26%;
+}
+.qualification-quality {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+@media (max-width: 480px) {
+  .qualification-table th,
+  .qualification-table td {
+    padding-inline: 0.23rem;
+  }
+  .qualification-table {
+    font-size: 0.875rem;
+  }
+  .qualification-table th:first-child {
+    width: 13.5%;
+  }
+  .qualification-table th:nth-child(2) {
+    width: 21%;
+  }
+  .qualification-table th[scope="col"]:last-child:nth-child(6) {
+    width: 23%;
+  }
+}

@@ -89,3 +89,9 @@ Verified 11,118 CPython traces and checked 243 chronological configurations with
 Four challenges progress from an inclusive-boundary repair through a plan-only solar detector to a blank evaluation function and an unfamiliar coolant-flow alert. The editor runs a public example and eight separate cases per task. It checks actual output types, values and unchanged arguments. The progress record preserves hints, scaffolding, failed attempts, passing revisions and written review notes. The learner's review is attached to the exact successful source.
 
 The four public and 32 unseen cases match CPython. Chromium and WebKit exercise the offline checks, typed returns, cancellation, immutable code-review links, progress export/import and seven viewport widths. Physical devices, assistive technology and learner outcomes remain open. M14 will integrate the final qualification and review the full application.
+
+## M14 — Final Qualification
+
+The capstone connects Sensor Workshop, AI Laboratory, Incident Simulator and a blank Python assessment. It verifies a missed and an unscored final fault, compares fixed and nearest detectors without outcome leakage, and checks the learner's manual monitor on the locked final batch. A written technical review attaches to the passing draft. The local record can be exported and reviewed after an offline reload.
+
+The final audit verifies every published teaching trace and library record, chronological comparisons, engineering cases, the capstone checks, and Chromium and WebKit across seven widths. The release also adds a keyboard skip link, install icons and app-scoped old-cache cleanup. The [final audit](RELEASE_AUDIT.md) records accessibility scans, touch emulation, payload sizes and remaining physical-device and learner checks.

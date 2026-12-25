@@ -113,3 +113,11 @@ Choose **Open engineering challenges** from Mission Control, or follow the link 
 Run the visible example while debugging. **Check implementation** runs eight different local cases for that function and reports the first failing contract area without displaying the case inputs. Once a draft passes, add a self-review explaining a design choice or boundary. That review stays linked to the checked revision. Attempts, optional hints, predictions and reviews appear separately in Learning Progress and export with the version 1 JSON file.
 
 [Desktop engineering challenge](evidence/engineering-1440.jpg) · [Phone engineering challenge](evidence/engineering-390.jpg)
+
+## M14 · Final Qualification
+
+Open **Final Qualification** from Mission Control or Start Here. Investigate one fictional payload coolant incident across the Sensor Workshop, AI Laboratory and Incident Simulator. Inspect aligned inputs, compare two detectors on validation, freeze their setup, and distinguish a missed fault from an unscored fault on the final period.
+
+Write the batch monitor in the independent editor. The held-out checks include the actual final batch with the chosen limits. Add a technical review to the passing revision and download the qualification record. This is a self-guided assessment with portable evidence. The earlier lessons and practice remain available.
+
+[Desktop qualification](evidence/qualification-1440.jpg) · [Phone qualification](evidence/qualification-390.jpg) · [Independent assessment](evidence/qualification-editor.jpg) · [Final release audit](RELEASE_AUDIT.md)
