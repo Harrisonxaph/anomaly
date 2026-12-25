@@ -55,3 +55,11 @@ Choose **Explore multiple sensors** for lessons 27–32. Start with dictionary k
 In lesson 32, open **Compare plain Python with Pandas**. Copy the selected input rows to run the example in your own Python environment. Recorded Pandas results are built into the site. Practice runs locally in the built-in Python editor, including the transfer to solar generation and cabin oxygen.
 
 [Desktop feature lesson](evidence/multiple-1440.jpg) · [Phone feature lesson](evidence/multiple-390.jpg)
+
+## M7 · Evaluating detection
+
+Choose **Explore evaluation** for lessons 33–39. Use `and`, `or` and `not` with the engine and battery checks. Then compare the engine rule with simulated inspection outcomes. At 80 °C, t3 is a false alarm and t4 is a missed fault because the rule uses a strict greater-than comparison.
+
+Tally the four outcomes by hand before stepping through the Python counter. Calculate precision from warnings and recall from verified faults. Try the 100 °C limit and the no-fault drill to see why a zero denominator leaves a metric undefined. In the last lesson, lock a limit on t1–t6, predict on t7–t12, and reveal the later inspections. The offline transfer challenge asks you to identify missed cooling faults in Python.
+
+[Desktop evaluation report](evidence/evaluation-1440.jpg) · [Phone evaluation report](evidence/evaluation-390.jpg)

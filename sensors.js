@@ -19,6 +19,7 @@ export function sensorRows(mode = 0) {
 
 export function pythonText(value) {
   if (value === null) return "None";
+  if (typeof value === "boolean") return value ? "True" : "False";
   if (Array.isArray(value)) return "[" + value.map(pythonText).join(", ") + "]";
   if (typeof value === "object")
     return (

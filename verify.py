@@ -20,7 +20,20 @@ import {functionTrace} from './functions.js'
 import {historyWindow,statisticsTrace} from './statistics.js'
 import {distribution,spreadTrace} from './spread.js'
 import {sensorTrace,sensorRows} from './sensors.js'
+import {evaluationTrace,predictions,scoreRows,tally} from './evaluation.js'
 const samples=[]
+assert.deepEqual(tally(scoreRows(predictions("tuning",80))),{tp:1,fp:2,tn:2,fn:1})
+assert.deepEqual(tally(scoreRows(predictions("final",80))),{tp:2,fp:1,tn:1,fn:2})
+assert.equal(predictions("tuning",80).at(-1).time,6)
+assert.equal(predictions("final",80)[0].time,7)
+assert.ok(predictions("final",80).every(row=>!("fault" in row)&&!("outcome" in row)))
+for(const evalLimit of [70,80,100])
+for(const evalRow of [0,1,2,3,4,5])
+for(const evalKind of ["tp","fp","tn","fn"])
+for(const k of [32,33,34,35,36,37,38])
+for(const evalQuiet of k===38?[false,true]:[false])
+ samples.push(evaluationTrace(k,{evalLimit,evalRow,evalKind,evalQuiet}))
+
 for(const telemetry of [0,1,2]) {
  const rows = sensorRows(telemetry)
  for(const [tick,row] of rows.entries()) {
@@ -187,5 +200,5 @@ for case in cases:
         }, source
         if step["condition"]:
             expr, result = step["condition"].split(" → ")
-            assert str(eval(expr, env)) == result
+            assert str(eval(expr, {}, variables)) == result
 print(len(cases), "reference traces match CPython")
