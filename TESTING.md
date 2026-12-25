@@ -73,3 +73,9 @@ Run `python record_autoencoder.py` in a local Python environment with CPU-only P
 Run `python verify.py` for 11,118 CPython traces, including 1,296 new chronological and quality-gate examples. Run `python verify_change.py` to compare 243 scenario, seed, window and cutoff settings and 5,832 observations with exact rational arithmetic in plain Python. It checks historical ranges, exclusions, no-score handling, forecasts and separated comparison periods.
 
 Browser tests cover replay, speed, event jumps, quality rejections, empty windows, deterioration, a locked concept-drift report and local solar transfer after an offline reload. Review the chart, result table and labels at seven viewport widths in Chromium and WebKit.
+
+## M13 coverage
+
+Run `python verify_engineering.py` to check the four public and 32 distinct unseen cases with reference implementations executed in CPython. The verifier also checks that the learner language rejects unsupported operations and that the starter demonstrates its stated boundary bug. Run `python verify.py` to retain the 11,118 prior trace checks.
+
+The browser suite exercises starter predictions, public diagnosis, unseen failure from a hard-coded public result, exact return types, successful implementations, worker cancellation, hint exposure, review binding, progress export/import, and offline execution. Check the editor and evidence at seven widths in Chromium and WebKit. Case behavior and learner review are finite-scope evidence.

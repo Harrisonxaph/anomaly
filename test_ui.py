@@ -1064,6 +1064,118 @@ with sync_playwright() as p:
         evidence = json.loads(page.evaluate("localStorage.anomaly"))
         assert evidence["changeLocked"]["scenario"] == 8
         assert ["Verified cases", 66, True, 2] in evidence["events"]
+        click("go2")
+        page.focus('[data-act="go7"]')
+        page.keyboard.press("Enter")
+        assert "Independent Engineering" in txt("h1")
+        assert 'reading >= limit' in page.input_value("#engineeringEditor")
+        page.select_option("#engPrediction", "1")
+        click("engPredict")
+        assert "Trace the reading" in txt("#engPredictionStatus")
+        page.select_option("#engPrediction", "2")
+        click("engPredict")
+        assert "Correct" in txt("#engPredictionStatus")
+
+        def engineering_run(action):
+            click(action)
+            page.wait_for_function("!document.querySelector('#engineeringOutput').textContent.includes('Running')")
+            result = txt("#engineeringOutput")
+            print(result)
+            return result
+
+        assert "Returned 2" in engineering_run("engExample")
+        assert "8/8" not in engineering_run("engCheck")
+        editor = page.locator("#engineeringEditor")
+        editor.fill(editor.input_value().replace("reading >= limit","reading > limit"))
+        assert "8/8" in engineering_run("engCheck")
+        page.fill("#engReview", "The old comparison included equality. Use 80 and 81 at a limit of 80.")
+        click("engReviewSave")
+        assert "Review saved" in txt("#engReviewFeedback")
+        editor.fill(editor.input_value()+"\n    # reviewed")
+        assert page.locator('[data-act="engReviewSave"]').is_disabled()
+        page.select_option("#engineeringTask","baseline")
+        click("engHint0")
+        assert "number of usable values" in txt(".engineering-grid")
+        editor.fill(
+            "def rolling_warning(past, current, cutoff):\n"
+            "    total = 0\n    count = 0\n    for value in past:\n"
+            "        if value is not None:\n            total += value\n            count += 1\n"
+            "    if current is None or count == 0:\n        return None\n"
+            "    return abs(current - total / count) > cutoff"
+        )
+        assert "8/8" in engineering_run("engCheck")
+        page.select_option("#engineeringTask","evaluation")
+        assert not editor.input_value()
+        editor.fill("def count_outcomes(warnings, faults):\n    return [1, 1, 0, 1]")
+        assert "Example passed" in engineering_run("engExample")
+        assert "8/8" not in engineering_run("engCheck")
+        editor.fill("def count_outcomes(warnings, faults):\n    return [1, True, 0, 1]")
+        assert "Return type" in engineering_run("engExample")
+        editor.fill(
+            "def count_outcomes(warnings, faults):\n"
+            "    tp = 0\n    fp = 0\n    tn = 0\n    fn = 0\n"
+            "    for warning, fault in zip(warnings, faults):\n"
+            "        if warning is not None:\n            if warning and fault:\n"
+            "                tp += 1\n            elif warning:\n                fp += 1\n"
+            "            elif fault:\n                fn += 1\n            else:\n                tn += 1\n"
+            "    return [tp, fp, tn, fn]"
+        )
+        assert "8/8" in engineering_run("engCheck")
+        assert "8/8" in engineering_run("engCheck")
+        page.fill("#engReview", "None means unscored. Report coverage separately.")
+        click("engReviewSave")
+        page.select_option("#engineeringTask","transfer")
+        assert not editor.input_value()
+        click("engIndent")
+        assert editor.input_value() == "    "
+        editor.fill("import math\ndef coolant_alert(past, current, margin):\n    return True")
+        assert "required function definition" in engineering_run("engCheck")
+        editor.fill(
+            "def coolant_alert(past, current, margin):\n"
+            "    total = 0\n    count = 0\n    for value in past:\n"
+            "        if value is not None:\n            total += value\n            count += 1\n"
+            "    if current is None or count == 0:\n        return None\n"
+            "    return total / count - current > margin"
+        )
+        before = page.evaluate("JSON.parse(localStorage.anomaly).engineering.events.length")
+        page.evaluate('''() => {
+          document.querySelector('[data-act="engCheck"]').click();
+          document.querySelector('[data-act="engCancel"]').click();
+        }''')
+        assert "cancelled" in txt("#engineeringOutput")
+        assert page.evaluate("JSON.parse(localStorage.anomaly).engineering.events.length") == before
+        assert "8/8" in engineering_run("engCheck")
+        page.fill("#engReview", "Use mean minus current. High values are quiet. A missing current returns None.")
+        click("engReviewSave")
+        for width in [375, 390, 430, 768, 820, 1024, 1440]:
+            page.set_viewport_size({"width": width, "height": 950})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.screenshot(path=f"/tmp/m13-{engine}{width}.png", full_page=True)
+            if engine == "chromium" and width in [390, 1440]:
+                page.screenshot(path=f"evidence/engineering-{width}.jpg", full_page=True)
+        page.reload()
+        assert page.input_value("#engineeringTask") == "transfer"
+        assert "8/8" in txt("#engineeringOutput")
+        assert "return total / count - current > margin" in editor.input_value()
+        data = json.loads(page.evaluate("localStorage.anomaly"))
+        evidence = data["engineering"]["events"]
+        checks = [e for e in evidence if e["kind"] == "check"]
+        assert [e["hints"] for e in checks if e["task"] == "baseline"] == [1]
+        assert any(e["task"] == "evaluation" and not e["starter"] and e["passed"] == 8 for e in checks)
+        assert any(e["kind"] == "review" and evidence[e["check"]]["task"] == "transfer" for e in evidence)
+        click("go3")
+        assert "Independent engineering evidence" in txt("main")
+        page.click("#settings")
+        with page.expect_download() as engineering_download:
+            click("export")
+        exported = engineering_download.value.path()
+        assert json.loads(exported.read_text())["engineering"] == data["engineering"]
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.click("#settings")
+        page.set_input_files("#file", exported)
+        page.wait_for_function("JSON.parse(localStorage.anomaly).engineering?.selected === 'transfer'")
+        assert json.loads(page.evaluate("localStorage.anomaly"))["engineering"] == data["engineering"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
