@@ -31,3 +31,11 @@ Choose **Explore functions** to start lesson 11. Define and call a function, sup
 ## GitHub Pages
 
 [Open the laboratory](https://harrisonxaph.github.io/anomaly/). The Pages source is the root of the separate gh-pages branch. Merging source changes to main alone does not release them. To prepare a release from a tested commit, fetch the latest publishing branch with `git fetch origin gh-pages` and run `./pages.sh`. Review the printed public repository diff and use the printed non-force push command only when publication is authorised. Confirm the GitHub Pages deployment and test the live lesson. Close older tabs and reopen the site if an older offline version is still active.
+
+## M4 · Establishing normal behaviour
+
+Choose **Explore history**. Lessons 15–20 cover totals, arithmetic means, minimum and maximum, range, moving averages and the signed difference from a baseline. Each example uses fictional readings. The seven chart buttons select the test point. Past marks earlier values used in the calculation. Test and Out stay out of the reference set.
+
+For a quick experiment, open lesson 20, choose Engine example and step through all eight lines. The last two prior values are 78 and 80, so the mean is 79. Change the test reading from 95 to 90. The gap changes from 16 to 11. The mean stays at 79. Select point 1 to see why no mean is available.
+
+[Desktop history](evidence/history-1440.jpg) · [Phone history](evidence/history-390.jpg)

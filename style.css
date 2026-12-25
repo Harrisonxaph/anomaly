@@ -632,3 +632,61 @@ textarea {
     font-size: 11px;
   }
 }
+.series {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 16px 0;
+}
+.series button {
+  font: 12px/1.4 system-ui;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  text-align: center;
+  color: var(--muted);
+  padding: 8px 0;
+  height: 142px;
+}
+.series b {
+  font-size: 15px;
+}
+.series span {
+  display: block;
+  width: 50%;
+  background: currentColor;
+  border-radius: 3px 3px 0 0;
+}
+.series .Past {
+  color: var(--cyan);
+  background: #0b303e;
+}
+.series .Test {
+  color: #ffca72;
+  border-color: currentColor;
+  background: #362818;
+}
+.historyPanel table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.historyPanel th,
+.historyPanel td {
+  padding: 6px 2px;
+}
+.historyPanel tr[aria-current="true"] {
+  color: var(--cyan);
+  background: #153b4b;
+}
+.historyPanel label {
+  margin: 14px 0;
+}
+.series .adding {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.series .adding b::before {
+  content: "+";
+}

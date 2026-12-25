@@ -27,3 +27,11 @@ Verification passed 2,600 CPython traces and the Chromium and WebKit suites incl
 Lessons 11–14 cover definitions and calls, parameters and arguments, print versus return and shared detector logic. The inspector represents function entry and return separately. Real practice tests check Boolean type and value, including exact ties and a changed limit. Reviews clarified local scope, removed misleading quotes around returned Booleans and separated printed text from returned results.
 
 Passed 3,320 CPython traces and both Chromium and WebKit suites under /anomaly/ at all seven requested widths. Reviewed rendered screenshots. No physical iPhone, iPad or learner sessions. Practice supports one short function per exercise. The GitHub Pages publishing branch is separate from main. M4 should begin with arithmetic on earlier observations before introducing averages and ranges.
+
+## M4 · Establishing normal behaviour
+
+Added lessons 15–20, seven selectable test points, three histories and a hand-check table for two-, three- and four-reading windows. The final comparison keeps the candidate outside the mean. Empty histories and short windows skip unsafe calculations. The practice editor supports fixed four-entry data and a restricted arithmetic grammar.
+
+Review added explicit float tracking, a highlighted tally entry, an independent hand table check and a question about a biased reference. The cumulative 5,000 CPython traces passed. Both browser suites passed on the /anomaly/ path including offline practice and version 1 progress restoration. Reviewed screenshots for all seven target widths. Physical device and learner testing remain outstanding.
+
+Next gate is M5. Start with deviations from a hand-calculated mean and explain zero spread before standardising an observation.

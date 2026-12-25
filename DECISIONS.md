@@ -13,3 +13,7 @@ Use short deterministic windows and one playback cursor. The learner can see all
 ## M3
 
 Teach functions with ordinary Python. Render separate entry, return and caller resumption states so learners can follow assignments across a call. Validate with actual CPython frames and check practice returns in MicroPython. Use GitHub Pages from gh-pages as the requested delivery target. A separate release lets source review continue without a merge or paid build infrastructure.
+
+## M4
+
+Use plain Python built-ins and arithmetic after showing the underlying operation by hand. Choose full windows only so means across positions have equal sample counts. Skip unavailable results explicitly. Keep the held-out reading independent of all historical summaries. Teach the pitfalls of including it in the baseline with a separate numerical example.
