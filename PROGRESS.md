@@ -35,3 +35,9 @@ Added lessons 15–20, seven selectable test points, three histories and a hand-
 Review added explicit float tracking, a highlighted tally entry, an independent hand table check and a question about a biased reference. The cumulative 5,000 CPython traces passed. Both browser suites passed on the /anomaly/ path including offline practice and version 1 progress restoration. Reviewed screenshots for all seven target widths. Physical device and learner testing remain outstanding.
 
 Next gate is M5. Start with deviations from a hand-calculated mean and explain zero spread before standardising an observation.
+
+## M5 — Statistical detection
+
+Lessons 21–26 build from a signed gap to a two-sided warning. Learners can hold the test reading fixed, vary the historical spread and divisor, check arithmetic by hand and compare a manual rule with a statistical flag. The battery transfer exercise checks both tails, an ordinary reading and zero spread. Review caught and corrected loss of Python float formatting in library records.
+
+Verified 7,800 reference traces and 56 statistics/NumPy comparisons. Chromium and WebKit passed the browser suite including offline practice. Reviewed screenshots from 375 through 1440 pixels. Browser tests do not establish physical device compatibility, screen reader usability or learning outcomes. Next is M6, multiple sensors and dictionaries before Pandas.

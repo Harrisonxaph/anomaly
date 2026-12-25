@@ -29,13 +29,24 @@ import {
   sum,
   hints,
 } from "./statistics.js";
+import {
+  spreadLessons,
+  spreadTrace,
+  spreadExercise,
+  distribution,
+  profiles,
+  spreadHints,
+} from "./spread.js";
+import { records } from "./library-records.js";
 const lessons = [
   ...intro,
   ...monitoringLessons,
   ...functionLessons,
   ...statisticsLessons,
+  ...spreadLessons,
 ];
 function trace(k, s, outside) {
+  if (k >= 20) return spreadTrace(k, s);
   if (k >= 14) return statisticsTrace(k, s);
   if (k >= 10) return functionTrace(k, s);
   return k < 6 ? singleTrace(k, s, outside) : monitoringTrace(k, s);
@@ -111,6 +122,9 @@ function valid(x) {
     [x.omitCall, x.printOnly].every(
       (b) => b === undefined || typeof b === "boolean",
     ) &&
+    integer(x.pattern ?? 0, 4) &&
+    integer(x.ddof ?? 0, 1) &&
+    [1, 2, 3].includes(x.cutoff ?? 2) &&
     integer(x.point ?? 6, 6) &&
     integer(x.profile ?? 0, 2) &&
     [2, 3, 4].includes(x.width ?? 2) &&
@@ -204,6 +218,7 @@ function mission() {
  ${controls()}<div id="measure" aria-live="polite">${readout()}${chart()}</div>
  <div id="rule">${rule()}</div></section></div>
  <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of ${lessons.length}</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <section class="strip row"><div><small>M5　 /　 Statistical detection</small><h2>How unusual is a reading?</h2>Measure spread and build a two-sided warning rule.</div>${btn("Explore spread →", "spread")}</section>
  <section class="strip row"><div><small>M4　 /　 Normal behaviour</small><h2>What counts as normal?</h2>Build a baseline from earlier readings.</div>${btn("Explore history →", "history")}</section>
  <section class="strip row"><div><small>M2　 /　 Continuous monitoring</small><h2>Follow a stream of readings</h2>Collect a list, visit each item and count warnings.</div>${btn("Explore lists →", "monitor")}</section>
  <section class="strip row"><div><small>M3　 /　 Reusable detectors</small><h2>One rule, two sensors</h2>Define a function and follow its result back to the caller.</div>${btn("Explore functions →", "functions")}</section>
@@ -336,6 +351,101 @@ function checkStatistics(action) {
         " Try the engine example at point 3 and step through again.";
 }
 
+function libraryPanel(d) {
+  const values = records[[s.i, s.pattern ?? 0, d.correction]];
+  if (!values)
+    return "<p>Too few observations for the selected comparison.</p>";
+  const [v, sd, nv, ns] = values;
+  const prefix = d.correction ? "" : "p";
+  return `<details id="libraries"><summary>Compare Python statistics and NumPy</summary>
+ <small>Recorded Python results · offline</small>
+ <p>These results were computed during development for this exact history. The browser is not running these libraries.</p>
+ <p>A library is a collection of reusable code. import makes it available. The dot selects a function from it. Python includes statistics. It works directly on this list and saves us writing a loop.</p>
+ <pre>import statistics
+past = ${listText(d.past)}
+print(statistics.${prefix}variance(past))
+print(statistics.${prefix}stdev(past))</pre>
+ <code>${v}\n${sd}</code>
+ <p>Names beginning with p here describe a population. The other pair estimates spread from a sample.</p>
+ <p>NumPy is an extra numerical library. The name np is a shortcut created by as. array groups numeric values for efficient calculation. The keyword argument ddof tells NumPy how much to subtract from the count. Here = supplies a named argument.</p>
+ <pre>import numpy as np
+a = np.array(${listText(d.past)})
+print(np.var(a, ddof=${d.correction}))
+print(np.std(a, ddof=${d.correction}))</pre>
+ <code>${nv}\n${ns}</code>
+ <p>Both start with squared deviations. Their defaults differ. Match the divisor before comparing answers. Decimal rounding may affect the last digits. Neither library checks whether this history represents future conditions.</p></details>`;
+}
+const concise = (n) => Number(n.toFixed(3));
+function scoreScale({ score, cutoff }) {
+  if (score === null)
+    return '<p class="hint">No score available. Check the sample size and spread.</p>';
+  const offset = Math.max(-3, Math.min(3, score));
+  return `<div class="scaleBox"><div class="row"><small>Signed Z-score</small><b>${concise(score)}</b></div>
+ <div class="zTrack" aria-hidden="true" style="--at:${50 + (offset * 100) / 6}%;--band:${s.k === 25 ? (cutoff * 100) / 6 : 50}%"></div>
+ <div class="ticks" aria-hidden="true"> ${[-3, -2, -1, 0, 1, 2, 3].map((x) => "<span>" + x + "</span>").join("")}</div>
+ ${Math.abs(score) > 3 ? "Marker pinned to the end of the scale." : ""}
+ ${s.k === 25 ? `<p>${Math.abs(score) >= cutoff ? "Warning" : "Within cutoff"} · distance ${concise(Math.abs(score))} ${Math.abs(score) >= cutoff ? "≥" : "&lt;"} ${cutoff}</p>` : ""}</div>`;
+}
+function spreadPanel() {
+  const d = distribution(s);
+  const {
+    past,
+    mean,
+    squares,
+    correction,
+    divisor,
+    variance,
+    sd,
+    score,
+    cutoff,
+  } = d;
+  const output = spreadTrace(s.k, s).steps.at(-1).output;
+  const options =
+    output === "" ? ["No output", "Zero"] : s.k === 25 ? ["True", "False"] : [];
+  return `<section class="historyPanel"><small>Historical baseline · ${sensors[s.i][2]}</small>
+ <label>Sensor<select id="sensor">${sensors.map(([n], i) => opt(i, n, s.i)).join("")}</select></label>
+ <label>Earlier readings<select id="pattern">${profiles.map((n, i) => opt(i, n, s.pattern ?? 0)).join("")}</select></label>
+ <div class="tape" id="spreadTape">${past.map((v, i) => "<span>Past " + (i + 1) + "<b>" + v + "</b></span>").join("") || "<span>No history</span>"}</div>
+ ${s.k >= 22 ? `<label>Divisor<select id="ddof">${opt(0, "Population · count", correction) + opt(1, "Sample · count − 1", correction)}</select></label>` : ""}
+ ${s.k < 22 || s.k >= 24 ? `<label>Separate test reading<input type="number" id="value" min="0" max="120" value="${s.value}"></label>` : ""}
+ ${s.k === 25 ? `<label>Warning distance<select id="cutoff">${[1, 2, 3].map((n) => opt(n, "At least " + n, cutoff)).join("")}</select></label>` : ""}
+ ${btn("Engine example", "spreadReset")}
+ <h3>Predict the output</h3>
+ ${options.length ? `<div class="actions">${options.map((v, i) => btn(v, "spreadAnswer" + i)).join("")}</div>` : `<label>Number · round to two decimals<input type="number" id="guess" step="any"></label>${btn("Check prediction", "spreadNumber")}`}
+ <p role="status" id="feedback"></p>
+ ${s.k >= 24 ? `<details id="scoreReveal"><summary>Inspect score and distance</summary>${scoreScale(d)}</details>` : ""}
+ ${s.k === 25 ? "<p>Manual rule · " + s.value + " " + s.op + " " + s.limit + " → " + (warn() ? "Warning" : "No warning") + "</p>" : ""}
+ <details><summary>Check by hand</summary>
+ ${
+   mean === null
+     ? "A mean needs at least one reading."
+     : `<p>Mean = ${sum(past)} / ${past.length} = ${mean}</p>
+ <table><thead><tr><th>Past</th><th>Gap</th>${s.k >= 21 ? "<th>Square</th>" : ""}</tr></thead><tbody>${past.map((v, i) => "<tr><td>" + v + "</td><td>" + (v - mean) + "</td>" + (s.k >= 21 ? "<td>" + squares[i] + "</td>" : "") + "</tr>").join("")}</tbody></table>
+ ${s.k >= 22 ? (variance === null ? "A sample variance needs two or more observations." : `<p>Variance = ${d.total} / ${divisor} ≈ ${concise(variance)}</p>${s.k >= 23 ? "<p>Standard deviation ≈ " + concise(sd) + "</p>" : ""}`) : ""}
+ ${s.k >= 24 && score !== null ? `<p>Score ≈ (${s.value} − ${mean}) / ${concise(sd)} ≈ ${concise(score)}</p>` : ""}`
+ }
+ </details>
+ ${s.k >= 23 ? libraryPanel(d) : ""}
+ </section>`;
+}
+function checkSpread(a) {
+  if ($("#scoreReveal")) $("#scoreReveal").open = true;
+  const expected = spreadTrace(s.k, s).steps.at(-1).output;
+  const ok =
+    a === "spreadNumber"
+      ? Math.abs($("#guess").valueAsNumber - Number(expected)) < 0.005001
+      : a === "spreadAnswer0"
+        ? ["True", ""].includes(expected)
+        : expected === "False";
+  record("Prediction", ok);
+  $("#feedback").textContent = ok
+    ? "Correct. Step to check how Python got there."
+    : expected === ""
+      ? "Check the guard. A skipped print produces nothing."
+      : spreadHints[s.k - 20] +
+        " Try the engine example and inspect the hand calculation.";
+}
+
 function lab() {
   let [name, goal, story, experiment, summary] = lessons[s.k];
   return (
@@ -347,7 +457,9 @@ function lab() {
           ? "Continuous monitoring　 /　 M2"
           : s.k < 14
             ? "Reusable detectors　 /　 M3"
-            : "Normal behaviour　 /　 M4",
+            : s.k < 20
+              ? "Normal behaviour　 /　 M4"
+              : "Statistical detection　 /　 M5",
       `<select aria-label="Lesson" id="lesson">${lessons.map(([n], i) => opt(i, pad(i + 1) + "　" + n, s.k)).join("")}</select>`,
     ) +
     `<div class="grid"><section><small>Objective</small><h2>${goal}</h2><p>${story}</p>
@@ -362,17 +474,19 @@ function lab() {
  ${s.k >= 6 ? '<div id="trace"></div>' : ""}
  <div id="history"></div></section>
  ${
-   s.k >= 14
-     ? historyPanel()
-     : s.k >= 10
-       ? functionPanel()
-       : s.k >= 6
-         ? streamPanel()
-         : `<section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
+   s.k >= 20
+     ? spreadPanel()
+     : s.k >= 14
+       ? historyPanel()
+       : s.k >= 10
+         ? functionPanel()
+         : s.k >= 6
+           ? streamPanel()
+           : `<section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
  ${s.k === 4 ? '<label><input type="checkbox" id="outside" ' + (outside ? "checked" : "") + "> Move Checked to left margin</label>" : ""}
  ${btn("Use 95 > 80 example", "example")}<h3>Predict before stepping</h3><div id="quiz">${quiz()}</div><p role="status" id="feedback"></p></section>`
  }</div>
- <section class="strip"><small>Remember</small><h2>${summary}</h2>${s.k === 19 ? `<h3>Which readings belong in the baseline?</h3><p>Imagine two past readings of 70 and a new reading of 100. The past mean is 70. Including 100 would pull the mean up to 80 and shrink the apparent gap from 30 to 20. Which list should you use to judge the new reading?</p><div class="actions">${btn("[70, 70]", "pastOnly") + btn("[70, 70, 100]", "includeTest")}</div><p role="status" id="reason"></p>` : ""}${s.k === 9 ? `<p>Two adjacent high readings triggered warnings. How many faults are confirmed?</p><div class="actions">${btn("Two faults", "two") + btn("We cannot tell", "uncertain")}</div><p id="reason" role="status"></p>` : ""}<p>Repair a mistake, then write your own example without a starter.</p><div class="actions">${go(2, "Practice this lesson", "primary") + btn("I understand", "report") + (s.k < lessons.length - 1 ? btn("Next lesson →", "next") : "")}</div><span role="status" id="report"></span></section>`
+ <section class="strip"><small>Remember</small><h2>${summary}</h2>${s.k === 25 ? `<h3>What does a warning establish?</h3><p>At 68 °C the engine can be unusually cool even though it passes the upper temperature rule. Which conclusion follows from a score of −2 and a cutoff of 2?</p><div class="actions">${btn("Flag for review", "reviewFlag") + btn("Verified failure", "verifiedFault")}</div><p role="status" id="reason"></p>` : ""}${s.k === 19 ? `<h3>Which readings belong in the baseline?</h3><p>Imagine two past readings of 70 and a new reading of 100. The past mean is 70. Including 100 would pull the mean up to 80 and shrink the apparent gap from 30 to 20. Which list should you use to judge the new reading?</p><div class="actions">${btn("[70, 70]", "pastOnly") + btn("[70, 70, 100]", "includeTest")}</div><p role="status" id="reason"></p>` : ""}${s.k === 9 ? `<p>Two adjacent high readings triggered warnings. How many faults are confirmed?</p><div class="actions">${btn("Two faults", "two") + btn("We cannot tell", "uncertain")}</div><p id="reason" role="status"></p>` : ""}<p>Repair a mistake, then write your own example without a starter.</p><div class="actions">${go(2, "Practice this lesson", "primary") + btn("I understand", "report") + (s.k < lessons.length - 1 ? btn("Next lesson →", "next") : "")}</div><span role="status" id="report"></span></section>`
   );
 }
 function quiz() {
@@ -386,11 +500,16 @@ function frame() {
     cur = steps[pos],
     prev = steps[pos - 1];
   if (s.k >= 6 && s.k < 10) tape(cur?.index ?? -1);
+  if (s.k >= 20)
+    document
+      .querySelectorAll("#spreadTape span")
+      .forEach((el, i) => el.classList.toggle("active", i === cur?.index));
   if (s.k === 14) {
     document.querySelectorAll(".series button").forEach((button, i) => {
       button.classList.toggle("adding", cur?.index === i);
     });
   }
+  if (s.k >= 24 && pos === steps.length - 1) $("#scoreReveal").open = true;
   const expired = Object.keys(prev?.vars ?? {}).filter(
     (key) => !(key in (cur?.vars ?? {})),
   );
@@ -450,6 +569,7 @@ function advance() {
   }
 }
 function exercise() {
+  if (s.k >= 20) return spreadExercise(s.k, task);
   if (s.k >= 14) return statisticsExercise(s.k, task);
   if (s.k >= 10) return functionExercise(s.k, task);
   if (s.k >= 6) return monitoringExercise(s.k, task);
@@ -514,15 +634,17 @@ function challenge() {
           ? "M2　 /　 "
           : s.k < 14
             ? "M3　 /　 "
-            : "M4　 /　 ") + lessons[s.k][0],
+            : s.k < 20
+              ? "M4　 /　 "
+              : "M5　 /　 ") + lessons[s.k][0],
       go(1, "← Lesson"),
     ) +
     `<section><div class="actions">${["Repair", "Write independently", "Transfer to battery"].map((n, i) => btn(n, "task" + i, i === task ? "primary" : "")).join("")}</div>
- <h2>${prompt}</h2><p>${s.k === 10 ? "The lab repeats your program in four fresh runs." : `The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.map(display).join(" · ")}.`} ${s.k >= 14 ? "Each test has four past readings. Use the names from the example." : s.k >= 11 ? "Write just the definition and one indented line. The lab calls it and checks the output or return value." : ""} ${task === 0 ? "Find and fix the broken line." : task === 2 ? (s.k >= 6 ? "Use battery charge readings." : "Low charge is unusual here. Review lesson 6 first.") : "Start from a blank editor."}</p>
+ <h2>${prompt}</h2><p>${s.k === 10 ? "The lab repeats your program in four fresh runs." : `The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.map(display).join(" · ")}.`} ${s.k >= 20 ? "The bracketed test inputs follow the names above in order." : s.k >= 14 ? "Each test has four past readings. Use the names from the example." : s.k >= 11 ? "Write just the definition and one indented line. The lab calls it and checks the output or return value." : ""} ${task === 0 ? "Find and fix the broken line." : task === 2 ? (s.k >= 6 ? "Use battery charge readings." : "Low charge is unusual here. Review lesson 6 first.") : "Start from a blank editor."}</p>
  <label>Your Python<textarea maxlength="600" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea></label>
  <div class="actions">${btn("Run Python ▶", "run", "primary") + btn("Cancel", "cancel") + btn("Restore starter", "restore")}</div>
  <code id="output" role="status">Ready · Live MicroPython on this device</code>
- <details><summary>Editor limits and debugging help</summary>History tasks accept total, count, mean, low, high, spread, reading, current and gap. Use one +, - or / per line, sum, len, min or max on past or window, window = past[2:4], one for reading in past: loop, an optional if count >= 1: check and print. Function tasks accept the requested definition, one indented print or return expression and a separate show() call only in lesson 11. For other tasks use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. For the list exercise, use two names separated by a comma inside brackets. Later exercises accept readings, readings[0], one for reading in readings: loop and count = count + 1. Up to 12 lines. NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
+ <details><summary>Editor limits and debugging help</summary>Spread exercises use the supplied names, one operation per line, abs(score), ** 0.5, print and if sd > 0: with four spaces underneath. History tasks accept total, count, mean, low, high, spread, reading, current and gap. Use one +, - or / per line, sum, len, min or max on past or window, window = past[2:4], one for reading in past: loop, an optional if count >= 1: check and print. Function tasks accept the requested definition, one indented print or return expression and a separate show() call only in lesson 11. For other tasks use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. For the list exercise, use two names separated by a comma inside brackets. Later exercises accept readings, readings[0], one for reading in readings: loop and count = count + 1. Up to 12 lines. NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
   );
 }
 function cancel() {
@@ -590,25 +712,27 @@ function run() {
             ". Expected " +
             show(expected[diff]) +
             ". " +
-            (s.k >= 14
-              ? hints[s.k - 14]
-              : s.k >= 10
-                ? [
-                    "Call show() after the definition.",
-                    "Print the parameter, not a fixed number.",
-                    "Use return to send a Boolean back.",
-                    "Use the supplied limit.",
-                  ][s.k - 10]
-                : s.k >= 6
+            (s.k >= 20
+              ? spreadHints[s.k - 20]
+              : s.k >= 14
+                ? hints[s.k - 14]
+                : s.k >= 10
                   ? [
-                      "Put first before second inside the brackets.",
-                      "Index zero selects the first entry.",
-                      "Print one item inside the loop.",
-                      "Check the tie, the direction and the indentation of print.",
-                    ][s.k - 6]
-                  : s.k < 2 && task !== 2
-                    ? "Print the name holding the supplied value."
-                    : "Check direction and whether equality counts. Try stepping through the boundary.")),
+                      "Call show() after the definition.",
+                      "Print the parameter, not a fixed number.",
+                      "Use return to send a Boolean back.",
+                      "Use the supplied limit.",
+                    ][s.k - 10]
+                  : s.k >= 6
+                    ? [
+                        "Put first before second inside the brackets.",
+                        "Index zero selects the first entry.",
+                        "Print one item inside the loop.",
+                        "Check the tie, the direction and the indentation of print.",
+                      ][s.k - 6]
+                    : s.k < 2 && task !== 2
+                      ? "Print the name holding the supplied value."
+                      : "Check direction and whether equality counts. Try stepping through the boundary.")),
       diff < 0,
     );
   };
@@ -634,7 +758,7 @@ function progress() {
       go(5, "Export or import"),
     ) +
     `<section><h2>Python · ${count("Prediction") ? 3 : 0} / 7</h2>Highest observed prediction evidence. Example checks alone cannot verify independent implementation.
- <h2>AI engineering · ${count("Choice") ? 1 : 0} / 7</h2>Recognition of rules, their limits or historical baselines. ${go(6, "Review question")}
+ <h2>AI engineering · ${count("Choice") ? 1 : 0} / 7</h2>Recognition of rules, statistical warnings and their limits. ${go(6, "Review question")}
  <p>${scale.map((n, i) => i + " " + n).join(" · ")}</p>
  <h3>Evidence log</h3>${kinds.map((k) => '<div class="row item">' + k + "<span>" + count(k) + " recorded · " + count(k, false) + " retries</span></div>").join("")}
  <p>Independent attempts describe the selected exercise. Help outside the app cannot be measured. Self-reports do not affect scores.</p>
@@ -652,7 +776,7 @@ function settings() {
 }
 function reference() {
   return (
-    heading("Reference Library", "M1–M4　 /　 Illustrative examples") +
+    heading("Reference Library", "M1–M5　 /　 Illustrative examples") +
     `<section><h2>Read a rule</h2><pre>temperature = 95\nif temperature > 80:\n    print("Warning")</pre>
  <p>Line 1 gives a whole number (int) a name. A name can contain letters, digits and underscores but cannot begin with a digit. Names are case sensitive.</p>
  <p>Line 2 asks a question. One = assigns, two == compare. True and False are Boolean values. The colon starts a block.</p>
@@ -660,7 +784,7 @@ function reference() {
  ${Object.entries(words)
    .map(([o, w]) => '<div class="row item"><b>' + o + "</b>" + w + "</div>")
    .join("")}
- <h2>Follow a sequence</h2><pre>readings = [70, 95, 95]\ncount = 0\nfor reading in readings:\n    if reading > 80:\n        count = count + 1\nprint(count)</pre><p>Index 0 holds 70. Both 95s count, giving two warnings. The inner update runs only on a match. The last line runs once, even for an empty list. A count cannot tell us how many separate faults occurred.</p>${btn("Explore lists →", "monitor")}<h2>Call a detector</h2><pre>def check(reading, limit):\n    return reading > limit\nalert = check(95, 80)\nprint(alert)</pre><p>Parameter names belong to the definition. The call supplies arguments in order. The caller saves True in alert. Replacing return with print displays the decision inside the function and leaves the caller with None.</p>${btn("Explore functions →", "functions")}<h2>Establish a baseline</h2><pre>past = [70, 72, 74]\nwindow = past[1:3]\nmean = sum(window) / len(window)\nprint(mean)</pre><p>Start at index 1 and stop before 3. The two readings 72 and 74 total 146. Divide by two to get 73.0. A new reading of 80 sits 7 units above that mean. Including it would change the reference used to judge it. A baseline describes earlier behaviour and cannot verify a fault.</p>${btn("Explore history →", "history")}<h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
+ <h2>Follow a sequence</h2><pre>readings = [70, 95, 95]\ncount = 0\nfor reading in readings:\n    if reading > 80:\n        count = count + 1\nprint(count)</pre><p>Index 0 holds 70. Both 95s count, giving two warnings. The inner update runs only on a match. The last line runs once, even for an empty list. A count cannot tell us how many separate faults occurred.</p>${btn("Explore lists →", "monitor")}<h2>Call a detector</h2><pre>def check(reading, limit):\n    return reading > limit\nalert = check(95, 80)\nprint(alert)</pre><p>Parameter names belong to the definition. The call supplies arguments in order. The caller saves True in alert. Replacing return with print displays the decision inside the function and leaves the caller with None.</p>${btn("Explore functions →", "functions")}<h2>Establish a baseline</h2><pre>past = [70, 72, 74]\nwindow = past[1:3]\nmean = sum(window) / len(window)\nprint(mean)</pre><p>Start at index 1 and stop before 3. The two readings 72 and 74 total 146. Divide by two to get 73.0. A new reading of 80 sits 7 units above that mean. Including it would change the reference used to judge it. A baseline describes earlier behaviour and cannot verify a fault.</p>${btn("Explore history →", "history")}<h2>Measure unusual distance</h2><p>For 70, 74, 70 and 74 the mean is 72 and the population standard deviation is 2. A separate 68 is two standard deviations below that mean. Its Z-score is −2. The absolute distance is 2, enough to trigger an inclusive two-sided cutoff of 2. A cutoff is a choice, not a known probability of failure.</p>${btn("Explore spread →", "spread")}<h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
   );
 }
 function start() {
@@ -731,6 +855,10 @@ function play() {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("button")?.dataset.act;
   if (!a) return;
+  if (a.startsWith("spreadAnswer") || a === "spreadNumber") {
+    checkSpread(a);
+    return;
+  }
   if (a.startsWith("point")) {
     s.point = Number(a.slice(5));
     render();
@@ -783,6 +911,20 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (a) {
+    case "spread":
+      s.k = 20;
+      navigate(1);
+      break;
+    case "spreadReset":
+      Object.assign(s, baseline(), {
+        seed: s.seed,
+        pattern: 0,
+        ddof: 0,
+        cutoff: 2,
+        value: 76,
+      });
+      render();
+      break;
     case "history":
       s.k = 14;
       s.point = 6;
@@ -818,6 +960,9 @@ document.addEventListener("click", (e) => {
       play();
       break;
     case "reset":
+      s.pattern = 0;
+      s.ddof = 0;
+      s.cutoff = 2;
       s.point = 6;
       s.profile = 0;
       s.width = 2;
@@ -907,6 +1052,14 @@ document.addEventListener("click", (e) => {
             " Try 3 and 3 with the same test.";
       break;
     }
+    case "reviewFlag":
+    case "verifiedFault":
+      record("Choice", a === "reviewFlag");
+      $("#reason").textContent =
+        a === "reviewFlag"
+          ? "Correct. A distance of two reaches the cutoff. An investigation must confirm the cause."
+          : "A routine change in power can also cool the engine. The score alone cannot verify a failure.";
+      break;
     case "pastOnly":
     case "includeTest":
       record("Choice", a === "pastOnly");
@@ -993,6 +1146,9 @@ document.onchange = async ({ target: t }) => {
       render();
       $("#" + t.id).focus();
       break;
+    case "pattern":
+    case "ddof":
+    case "cutoff":
     case "profile":
     case "width":
     case "pick":

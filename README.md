@@ -39,3 +39,11 @@ Choose **Explore history**. Lessons 15–20 cover totals, arithmetic means, mini
 For a quick experiment, open lesson 20, choose Engine example and step through all eight lines. The last two prior values are 78 and 80, so the mean is 79. Change the test reading from 95 to 90. The gap changes from 16 to 11. The mean stays at 79. Select point 1 to see why no mean is available.
 
 [Desktop history](evidence/history-1440.jpg) · [Phone history](evidence/history-390.jpg)
+
+## M5 · Statistical detection
+
+Choose **Explore spread** for lessons 21–26. Work out signed and squared deviations before calculating variance, standard deviation and Z-scores. Select **Engine example** for a history of 70, 74, 70 and 74 °C. The population mean is 72 °C and the standard deviation is 2 °C. A new 68 °C reading has a score of −2. An inclusive distance cutoff of 2 flags it even though the upper temperature rule does not.
+
+Try **Flat** or **One reading**. The lab explicitly skips undefined calculations. Under **Compare Python statistics and NumPy**, the recorded library results match the selected history and denominator. No scientific package download is required to use the site.
+
+[Desktop score inspector](evidence/spread-1440.jpg) · [Phone score inspector](evidence/spread-390.jpg)

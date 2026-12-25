@@ -359,6 +359,102 @@ with sync_playwright() as p:
         page.wait_for_function("JSON.parse(localStorage.anomaly).k===19")
         assert json.loads(page.evaluate("localStorage.anomaly")) == data
         click("go1")
+        click("go0")
+        click("spread")
+        click("spreadReset")
+        solutions = [
+            "gap = current - mean\nprint(gap)",
+            "square = gap * gap\nprint(square)",
+            "variance = total / count\nprint(variance)",
+            "sd = variance ** 0.5\nprint(sd)",
+            "if sd > 0:\n    print(gap / sd)",
+            "warning = abs(score) >= cutoff\nprint(warning)",
+        ]
+        for k, code in enumerate(solutions, 20):
+            page.select_option("#lesson", str(k))
+            if k == 20:
+                page.fill("#guess", "4")
+                click("spreadNumber")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#pattern", "4")
+                click("spreadAnswer0")
+                assert "Correct" in txt("#feedback")
+                click("spreadReset")
+            if k == 22:
+                page.select_option("#ddof", "1")
+                page.fill("#guess", "5.33")
+                click("spreadNumber")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#pattern", "3")
+                click("spreadAnswer0")
+                assert "Correct" in txt("#feedback")
+                click("spreadReset")
+            if k == 23:
+                page.locator("#libraries summary").click()
+                assert "2.0" in txt("#libraries")
+                page.select_option("#ddof", "1")
+                page.locator("#libraries summary").click()
+                assert "ddof=1" in txt("#libraries")
+                click("spreadReset")
+            if k == 24:
+                page.select_option("#pattern", "2")
+                for _ in range(5):
+                    click("step")
+                assert "Zero spread" in txt("#trace")
+                click("spreadReset")
+            if k == 25:
+                page.fill("#value", "68")
+                page.keyboard.press("Tab")
+                click("spreadAnswer0")
+                assert "Correct" in txt("#feedback")
+                for _ in range(8):
+                    click("step")
+                assert "True" in txt("#trace code:last-child")
+                assert "-2.0" in txt("#trace")
+                click("verifiedFault")
+                assert "cannot verify" in txt("#reason")
+                click("reviewFlag")
+                assert "Correct" in txt("#reason")
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate(
+                        "document.documentElement.scrollWidth<=innerWidth"
+                    )
+                    page.screenshot(path=f"/tmp/m5-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(
+                            path=f"evidence/spread-{width}.jpg", full_page=True
+                        )
+                page.select_option("#cutoff", "3")
+                click("spreadAnswer1")
+                assert "Correct" in txt("#feedback")
+            page.locator(".strip [data-act=go2]").click()
+            assert "First difference" in run(page.input_value("textarea"))
+            click("task1")
+            assert "passed" in run(code)
+            if k == 24:
+                assert "ZeroDivision" in run("print(gap / sd)")
+            if k == 25:
+                click("task2")
+                assert "passed" in run(
+                    "if sd > 0:\n    gap = current - mean\n    score = gap / sd\n    print(abs(score) >= cutoff)"
+                )
+                assert "Line 1" in run("import numpy")
+            click("go1")
+        page.reload()
+        assert page.input_value("#cutoff") == "3"
+        page.click("#settings")
+        with page.expect_download() as download:
+            click("export")
+        data = json.loads(download.value.path().read_text())
+        assert ["Verified cases", 25, True, 2] in data["events"]
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.click("#settings")
+        page.set_input_files("#file", download.value.path())
+        page.wait_for_function("JSON.parse(localStorage.anomaly).k===25")
+        assert json.loads(page.evaluate("localStorage.anomaly")) == data
+        click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
             page.set_viewport_size({"width": width, "height": 850})

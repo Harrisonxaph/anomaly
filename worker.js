@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (lesson >= 20) {
+      await runSpread(source, cases, lesson);
+      return;
+    }
     if (lesson >= 14) {
       await runStatistics(source, cases, current);
       return;
@@ -233,6 +237,75 @@ async function runStatistics(source, cases, current) {
           (String(error).includes("ZeroDivision")
             ? " Count the entries before dividing."
             : " Check the first line named in the error."),
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// M5 uses numeric scalars only. The only exponent is the square root.
+async function runSpread(source, cases, lesson) {
+  const names = [
+    ["current", "mean"],
+    ["gap"],
+    ["total", "count"],
+    ["variance"],
+    ["gap", "sd"],
+    cases[0].length === 4
+      ? ["current", "mean", "sd", "cutoff"]
+      : ["score", "cutoff"],
+  ][lesson - 20];
+  const id =
+    "(?:current|mean|gap|square|count|total|variance|sd|score|cutoff|warning|distance)";
+  const atom = "(?:" + id + "|[0-9]{1,3}|0[.]5|abs[(]" + id + "[)])";
+  const expression =
+    atom + "(?: *[*][*] *0[.]5| *(?:>=|>|<=|<|[+*/-]) *" + atom + ")?";
+  const statement = new RegExp(
+    "^(?:" +
+      id +
+      " *= *" +
+      expression +
+      "|print *[(] *" +
+      expression +
+      " *[)]) *$",
+  );
+  let guarded = false;
+  for (const [i, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (/^if +sd *> *0 *: *$/.test(line)) {
+      guarded = true;
+      continue;
+    }
+    if (!line.startsWith(" ")) guarded = false;
+    if (
+      !statement.test(guarded && line.startsWith("    ") ? line.slice(4) : line)
+    )
+      throw Error(
+        "Line " +
+          (i + 1) +
+          ". Use the supplied names and one calculation per line. Check the editor help for supported expressions.",
+      );
+  }
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    names.forEach((name, i) => py.globals.set(name, values[i]));
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        "Input [" +
+          values.join(", ") +
+          "]. " +
+          String(error) +
+          (String(error).includes("ZeroDivision")
+            ? " Check if sd > 0 before dividing."
+            : ""),
       );
     }
     results.push(output.length ? output.join("\n") : null);
