@@ -129,6 +129,18 @@ import {
   NOTE_LIMIT,
   HIDDEN_TOTAL,
 } from "./engineering.js";
+import {
+  bands as qualificationBands,
+  methods as qualificationMethods,
+  stages as qualificationStages,
+  fitRanges as qualificationRanges,
+  predictions as qualificationPredictions,
+  assessment as qualificationAssessment,
+  incidentCounts,
+  diagnose as qualificationDiagnose,
+  completed as qualificationCompleted,
+  validQualification,
+} from "./qualification.js";
 const lessons = [
   ...intro,
   ...monitoringLessons,
@@ -171,6 +183,7 @@ const pages = [
   "Settings",
   "Start Here",
   "Independent Engineering",
+  "Final Qualification",
 ];
 const paths = [
   "M3 11L12 3l9 8v10H3z M9 21v-7h6v7",
@@ -224,7 +237,8 @@ function valid(x) {
     typeof x.op === "string" &&
     integer(x.seed, 9999) &&
     integer(x.task, 2) &&
-    integer(x.page, 7) &&
+    integer(x.page, 8) &&
+    validQualification(x.qualification, SOURCE_LIMIT, NOTE_LIMIT) &&
     validEngineering(x.engineering) &&
     integer(x.k, lessons.length - 1) &&
     [x.omitCall, x.printOnly].every(
@@ -396,6 +410,7 @@ function mission() {
  ${controls()}<div id="measure" aria-live="polite">${readout()}${chart()}</div>
  <div id="rule">${rule()}</div></section></div>
  <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of ${lessons.length}</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <section class="strip row"><div><small>M14　 /　 Final Qualification</small><h2>Investigate a coolant incident</h2>Inspect sensors, freeze a detector and verify your own Python monitor.</div>${go(8, "Open final qualification")}</section>
  <section class="strip row"><div><small>M13　 /　 Independent engineering</small><h2>Write a detector from a brief</h2>Repair, implement, review and transfer Python functions.</div>${go(7, "Open engineering challenges")}</section>
  <section class="strip row"><div><small>M12　 /　 Changing behaviour</small><h2>Monitor a changing station</h2>Replay a sensor timeline and compare fixed and rolling baselines.</div>${btn("Open Change Laboratory →", "change")}</section>
  <section class="strip row"><div><small>M11　 /　 Autoencoders</small><h2>Compress and reconstruct a sensor pair</h2>Follow four weights and compare reconstruction error with a fixed rule.</div>${btn("Open Autoencoder Laboratory →", "reconstruction")}</section>
@@ -2221,6 +2236,358 @@ const scale = [
   "Independent implementation",
   "Transfer to unfamiliar problems",
 ];
+function qualificationState() {
+  return (s.qualification ??= {
+    stage: 0,
+    point: 1,
+    inspections: [],
+    inspect: false,
+    band: 1,
+    method: 0,
+    validation: false,
+    lock: null,
+    final: false,
+    diagnosis: null,
+    draft: "",
+    runs: [],
+    review: null,
+  });
+}
+const pairText = (row) => (row.heat ?? "—") + " · " + (row.vibration ?? "—");
+const qualificationFlag = (value) =>
+  value === null ? "Unscored" : value ? "Warning" : "Quiet";
+
+function qualificationWorkshop(q) {
+  const rows = [
+    ...qualificationPredictions("fit", q.band),
+    ...qualificationPredictions("validation", q.band),
+  ];
+  const row = rows[q.point - 1];
+  return `<section><h2>Sensor Workshop</h2>
+  <p>Align engine temperature and pump vibration on the station clock. A reading that never arrived has a blank slot. Reject engine readings outside 0–120 °C and vibration outside 0–12 mm/s in this fictional feed.</p>
+  <label>Station observation<select id="qualificationPoint">${rows.map((r) => opt(r.t, "t" + r.t + " · " + pairText(r) + " (" + r.quality + ")", q.point)).join("")}</select></label>
+  <div class="qualification-observation">
+    <div><small>Engine temperature</small><b>${row.heat === null ? "Missing" : row.heat + " °C"}</b></div>
+    <div><small>Pump vibration</small><b>${row.vibration === null ? "Missing" : row.vibration + " mm/s"}</b></div>
+    <div><small>Input quality</small><b>${row.quality}</b></div>
+  </div>
+  <p id="qualificationSample">t${row.t} · ${q.point <= 8 ? "Historical fit" : "Validation probe"} · ${row.quality} · ${row.quality === "Ready" ? "Both features are available." : "Both detectors leave this pair unscored."}</p>
+  <p>Inspect one fit sample and one missing or rejected validation pair. For example, compare t1 with t14 or t15.</p>
+  <div class="actions">${btn("Record this inspection", "qualInspect", "primary") + btn("Open AI Laboratory", "qualStage1")}</div>
+  <p id="qualificationInspection" role="status">${(q.inspect ? "Workshop evidence recorded. " : "") + q.inspections.length + " observations inspected."}</p>
+  <details><summary>Read the aligned fit and validation rows</summary>
+  <table class="evaluation-table qualification-workshop-table"><caption>Available station observations · t1–t16</caption>
+  <thead><tr><th scope="col">Time</th><th scope="col">Engine °C</th><th scope="col">Vibration mm/s</th><th scope="col">Quality</th></tr></thead>
+  <tbody>${rows.map((r) => `<tr${r.t === row.t ? ' class="selected-reading"' : ""}><th scope="row">t${r.t}</th><td>${r.heat ?? "—"}</td><td>${r.vibration ?? "—"}</td><td>${r.quality}</td></tr>`).join("")}</tbody></table></details></section>`;
+}
+
+function qualificationTable(period, band, reveal) {
+  const rows = reveal
+    ? qualificationAssessment(period, band)
+    : qualificationPredictions(period, band);
+  const ratio = (a, b) => (b ? a + "/" + b : "Undefined");
+  return `<table class="evaluation-table qualification-table"><caption>${period === "final" ? "Final predictions · t17–t24" : "Validation predictions · t9–t16"}</caption>
+  <thead><tr><th scope="col">Time</th><th scope="col">°C · mm/s</th><th scope="col">Fixed</th><th scope="col">Nearest</th>${reveal ? '<th scope="col" aria-label="Inspection outcome">Fault</th>' : ""}</tr></thead>
+  <tbody>${rows.map((r) => `<tr><th scope="row">t${r.t}</th><td>${pairText(r)}${r.quality === "Ready" ? "" : `<span class="qualification-quality">${r.quality}</span>`}</td><td>${qualificationFlag(r.decisions[0])}</td><td>${qualificationFlag(r.decisions[1])}</td>${reveal ? `<td>${r.fault ? "Fault" : "No fault"}</td>` : ""}</tr>`).join("")}</tbody></table>
+  ${
+    reveal
+      ? `<div class="learning-metrics">${qualificationMethods
+          .map((name, i) => {
+            const c = incidentCounts(rows, i);
+            return `<div><h3>${name}</h3><p>TP ${c.tp} · FP ${c.fp} · TN ${c.tn} · FN ${c.fn}</p>
+    <p>Precision ${ratio(c.tp, c.tp + c.fp)} · Recall on scored faults ${ratio(c.tp, c.tp + c.fn)}<br>
+    Coverage ${c.scored}/${rows.length} · unscored faults ${c.unscoredFaults}</p></div>`;
+          })
+          .join("")}</div>`
+      : ""
+  }`;
+}
+
+function qualificationLab(q) {
+  const band = qualificationBands[q.band];
+  return `<section><h2>AI Laboratory</h2>
+  <p>Compare a manual rule with a fitted nearest-neighbour model on identical validation rows. The rule checks each sensor against its limit. The model scales both features using the eight historical samples and measures Euclidean distance to the closest earlier example. Engineers choose the alert cutoffs during validation.</p>
+  <p>Fit scales · temperature ${qualificationRanges.heat.join("–")} °C · vibration ${qualificationRanges.vibration.join("–")} mm/s. Inspection outcomes never enter the feature rows.</p>
+  <div class="qualification-settings">
+  <label>Detector settings<select id="qualificationBand"${q.lock ? " disabled" : ""}>${qualificationBands.map((x, i) => opt(i, x.name, q.band)).join("")}</select></label>
+  <label>Detector to review<select id="qualificationMethod"${q.lock ? " disabled" : ""}>${qualificationMethods.map((x, i) => opt(i, x, q.method)).join("")}</select></label>
+  </div>
+  <p>Rule warns above ${band.heat} °C or ${band.vibration} mm/s. The model warns above scaled distance ${band.distance}. Both use strict comparisons and skip unusable pairs.</p>
+  ${qualificationTable("validation", q.band, q.validation)}
+  <div class="actions">${q.validation ? (q.lock ? btn("Open Incident Simulator", "qualStage2") : btn("Freeze setup and predict", "qualFreeze", "primary")) : btn("Reveal validation inspections", "qualValidate", "primary")}</div>
+  ${q.lock ? `<p id="qualificationLock">Frozen · ${band.name} · reviewing ${qualificationMethods[q.lock.method]}. The final evaluation uses this setup.</p>` : ""}
+  </section>`;
+}
+
+function qualificationIncident(q) {
+  if (!q.lock)
+    return `<section><h2>Incident Simulator</h2><p>Configure and freeze a detector setup in the AI Laboratory to see later predictions.</p>${btn("Open AI Laboratory", "qualStage1", "primary")}</section>`;
+  return `<section><h2>Incident Simulator</h2>
+  <p>Frozen setup · ${qualificationBands[q.lock.band].name} · review ${qualificationMethods[q.lock.method]}. These fictional inspections are held back until both detectors issue predictions.</p>
+  ${qualificationTable("final", q.lock.band, q.final)}
+  ${
+    q.final
+      ? `<p>Unscored rows remain outside the confusion matrix. Read coverage and unscored faults alongside recall.</p>
+    <h3>Diagnose two outcomes</h3>
+    <p>A missed fault is a verified fault with a quiet decision. An unscored fault is a verified fault for which the detector returned no decision.</p>
+    <div class="qualification-settings">
+      <label>Verified fault marked quiet<select id="qualificationMiss"><option value="">Choose a time</option>${Array.from({ length: 8 }, (_, i) => opt(i + 17, "t" + (i + 17), q.diagnosis?.miss)).join("")}</select></label>
+      <label>Verified fault without a decision<select id="qualificationUnknown"><option value="">Choose a time</option>${Array.from({ length: 8 }, (_, i) => opt(i + 17, "t" + (i + 17), q.diagnosis?.unknown)).join("")}</select></label>
+    </div>
+    <div class="actions">${btn("Verify diagnosis", "qualDiagnose", "primary") + btn("Open independent assessment", "qualStage3")}</div>
+    <p id="qualificationDiagnosis" role="status">${q.diagnosis ? "Diagnosis verified for the frozen detector." : ""}</p>`
+      : btn("Reveal final inspections", "qualReveal", "primary")
+  }</section>`;
+}
+
+function qualificationCheckedRun(q) {
+  return q.runs.findLastIndex(
+    (r) =>
+      r.mode === "check" &&
+      r.source === q.draft &&
+      r.passed === 8 &&
+      r.band === q.lock?.band,
+  );
+}
+
+function qualificationPractice(q) {
+  const check = qualificationCheckedRun(q);
+  return `<div class="grid qualification-practice"><section>
+  <h2>Implement a batch monitor</h2>
+  <p>Write a function in a blank editor. Each input pair is [temperature, vibration]. For missing or rejected pairs count one unscored row. For usable pairs warn when either reading is strictly greater than its supplied limit. Return [unscored, warnings, quiet] as three integers. Leave the samples unchanged.</p>
+  <p>Use quality limits of 0 to 120 °C and 0 to 12 mm/s, including endpoints. Test for None before numeric comparisons. Your function implements the manual rule, regardless of which detector you reviewed.</p>
+  <pre>def station_flags(samples, heat_limit, vibration_limit):</pre>
+  <label for="qualificationEditor">Your Python</label><textarea id="qualificationEditor" spellcheck="false" autocorrect="off" autocapitalize="none" rows="12" maxlength="${SOURCE_LIMIT}"></textarea>
+  <div class="actions">${btn("Run public example", "qualExample")}${q.lock ? btn("Check held-out implementation", "qualCheck", "primary") : ""}<button data-act="qualCancel" disabled>Cancel</button>${btn("Insert four spaces", "qualIndent")}</div>
+  ${q.lock ? "" : "<p>Freeze a setup in the AI Laboratory to unlock the held-out check.</p>"}
+  <p id="qualificationOutput" tabindex="-1" role="status">Ready · Live MicroPython on this device.</p>
+  <details><summary>Supported Python</summary><p>Use one function and one loop over samples. Read both values in each pair with indexes 0 and 1. Use local assignments, arithmetic, if/elif/else, comparisons, Booleans, None, lists and return. Use four spaces per block. The editor accepts up to 36 lines and runs locally with a time limit.</p></details>
+  </section><section>
+  <h2>Published example</h2>
+  <pre>station_flags([[81, 7], [83, 5], [70, None], [123, 9]], 82, 7)</pre>
+  <p>Expected return <b>[2, 1, 1]</b>. One row is missing and one is rejected. The tied vibration stays quiet. Only the usable pair at 83 °C warns.</p>
+  <h3>Evidence for this draft</h3>
+  <p id="qualificationReviewState">${check < 0 ? "Pass all eight held-out checks on this draft before saving a review." : "Eight held-out cases passed for revision " + (check + 1) + "."}</p>
+  <p>Describe why the locked detector missed the fault you picked and what action you would take before declaring a fault or changing the rule.</p>
+  <label for="qualificationReview">Your technical review</label><textarea id="qualificationReview" rows="4" maxlength="${NOTE_LIMIT}"></textarea>
+  <div class="actions"><button data-act="qualSaveReview"${check < 0 || !q.diagnosis ? " disabled" : ""}>Save review for this revision</button></div>
+  <p id="qualificationReviewFeedback" role="status" tabindex="-1"></p>
+  <details><summary>Check history</summary><ol>${q.runs.map((r, i) => `<li><details><summary>Revision ${i + 1} · ${r.mode === "check" ? "Held-out" : "Public"} · ${r.passed}/${r.mode === "check" ? 8 : 1} passed</summary><pre data-qual-source="${i}"></pre></details></li>`).join("")}</ol></details>
+  </section></div>`;
+}
+
+function qualificationReceipt(q) {
+  const done = qualificationCompleted(q);
+  const check = qualificationCheckedRun(q);
+  const reviewed = q.review && q.runs[q.review.run]?.source === q.draft;
+  return `<section class="strip" id="qualification-receipt"><h2>${done ? "Qualification evidence complete" : "Qualification checklist"}</h2>
+  <ul class="qualification-list">
+  <li>${q.inspect ? "Recorded" : "Pending"} · inspect historical and unusable samples.</li>
+  <li>${q.lock ? "Frozen" : "Pending"} · review validation and lock settings.</li>
+  <li>${q.diagnosis ? "Verified" : "Pending"} · diagnose a missed and an unscored fault.</li>
+  <li>${check >= 0 ? "Verified" : "Pending"} · pass all eight cases on the current Python draft.</li>
+  <li>${reviewed ? "Submitted" : "Pending"} · attach your written review to the checked draft.</li>
+  </ul>
+  <p>Case results verify the tested behaviour. The written review is learner-authored, and the record describes this fictional assessment.</p>
+  ${done ? btn("Download qualification record", "qualDownload", "primary") : ""}</section>`;
+}
+
+function qualificationPage() {
+  const q = qualificationState();
+  return (
+    heading(
+      "Final Qualification",
+      "M14　 /　 Payload coolant investigation",
+      go(3, "Learning Progress"),
+    ) +
+    `<section class="strip qualification-intro"><p>Investigate a fictional payload coolant incident. Connect timestamped sensor readings, two detectors, an inspection report and your own Python monitor. All work stays on this device.</p>
+    <div class="qualification-steps" aria-label="Qualification stages">${qualificationStages
+      .map(
+        (name, i) =>
+          `<button data-act="qualStage${i}"${q.stage === i ? ' aria-current="step" class="primary"' : ""}>${name}</button>`,
+      )
+      .join("")}</div></section>` +
+    [
+      qualificationWorkshop,
+      qualificationLab,
+      qualificationIncident,
+      qualificationPractice,
+    ][q.stage](q) +
+    qualificationReceipt(q)
+  );
+}
+
+function fillQualification() {
+  const q = qualificationState();
+  if (q.stage !== 3) return;
+  $("#qualificationEditor").value = q.draft;
+  const latest = q.runs.findLast((r) => r.source === q.draft);
+  if (latest) $("#qualificationOutput").textContent = latest.feedback;
+  if (q.review && q.runs[q.review.run]?.source === q.draft)
+    $("#qualificationReview").value = q.review.note;
+  document.querySelectorAll("[data-qual-source]").forEach((el) => {
+    el.textContent = q.runs[Number(el.dataset.qualSource)].source;
+  });
+}
+
+function runQualification(mode) {
+  cancel();
+  const q = qualificationState();
+  const source = q.draft;
+  const band = q.lock?.band ?? null;
+  if (mode === "check" && band === null) return;
+  if (!source.trim()) {
+    $("#qualificationOutput").textContent =
+      "Write the required function before running.";
+    return;
+  }
+  $("#qualificationOutput").textContent = "Running locally…";
+  document.querySelector("[data-act=qualCancel]").disabled = false;
+  function finish(passed, feedback) {
+    cancel();
+    q.runs.push({
+      mode,
+      band: mode === "check" ? band : null,
+      source,
+      passed,
+      feedback: feedback.slice(0, 500),
+    });
+    render();
+    $("#qualificationOutput").focus({ preventScroll: true });
+  }
+  worker = new Worker("./engineering-worker.js", { type: "module" });
+  worker.onmessage = ({ data }) => finish(data.passed, data.feedback);
+  worker.onerror = () =>
+    finish(0, "Runtime unavailable. Reconnect once to cache the Python files.");
+  timeout = setTimeout(
+    () =>
+      finish(
+        0,
+        "Stopped after six seconds. Check the local function and bounded loop.",
+      ),
+    6000,
+  );
+  worker.postMessage({ id: "qualification", source, mode, band });
+}
+
+function handleQualification(a) {
+  const q = qualificationState();
+  const status = (selector, text) => {
+    $(selector).textContent = text;
+  };
+  if (a.startsWith("qualStage")) {
+    q.stage = Number(a.at(-1));
+    render();
+    main.focus();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (a === "qualInspect") {
+    if (!q.inspections.includes(q.point)) q.inspections.push(q.point);
+    q.inspect =
+      q.inspections.some((t) => t <= 8) &&
+      q.inspections.some(
+        (t) =>
+          t > 8 &&
+          qualificationPredictions("validation", q.band).some(
+            (r) => r.t === t && r.quality !== "Ready",
+          ),
+      );
+    render();
+    $("#qualificationPoint").focus({ preventScroll: true });
+  } else if (a === "qualValidate" && !q.validation) {
+    q.validation = true;
+    render();
+    document
+      .querySelector("[data-act=qualFreeze]")
+      .focus({ preventScroll: true });
+  } else if (a === "qualFreeze" && q.validation && !q.lock) {
+    q.lock = { band: q.band, method: q.method };
+    q.stage = 2;
+    render();
+    document.querySelector("[data-act=qualReveal]").focus();
+  } else if (a === "qualReveal" && q.lock && !q.final) {
+    q.final = true;
+    render();
+    $("#qualificationMiss").focus({ preventScroll: true });
+  } else if (a === "qualDiagnose" && q.final) {
+    const miss = Number($("#qualificationMiss").value);
+    const unknown = Number($("#qualificationUnknown").value);
+    if (!qualificationDiagnose(q.lock, miss, unknown)) {
+      status(
+        "#qualificationDiagnosis",
+        "Compare the chosen detector with the inspection column. Find a fault with Quiet and a different fault with Unscored.",
+      );
+      return;
+    }
+    q.diagnosis = { miss, unknown };
+    render();
+    status(
+      "#qualificationDiagnosis",
+      "Diagnosis verified for the frozen detector.",
+    );
+    $("#qualificationMiss").focus({ preventScroll: true });
+  } else if (a === "qualExample" || a === "qualCheck") {
+    runQualification(a === "qualExample" ? "example" : "check");
+  } else if (a === "qualCancel") {
+    cancel();
+    document.querySelector("[data-act=qualCancel]").disabled = true;
+    status("#qualificationOutput", "Run cancelled. No result recorded.");
+  } else if (a === "qualIndent") {
+    const editor = $("#qualificationEditor");
+    if (
+      editor.value.length - (editor.selectionEnd - editor.selectionStart) + 4 >
+      SOURCE_LIMIT
+    )
+      return;
+    editor.setRangeText(
+      "    ",
+      editor.selectionStart,
+      editor.selectionEnd,
+      "end",
+    );
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    editor.focus();
+  } else if (a === "qualSaveReview") {
+    const run = qualificationCheckedRun(q);
+    const note = $("#qualificationReview").value.trim().slice(0, NOTE_LIMIT);
+    if (run < 0 || !q.diagnosis || !note) {
+      status(
+        "#qualificationReviewFeedback",
+        "Pass the current draft, verify your diagnosis and enter a review.",
+      );
+      return;
+    }
+    q.review = { run, note };
+    render();
+    status(
+      "#qualificationReviewFeedback",
+      "Review saved with the checked revision.",
+    );
+    $("#qualificationReviewFeedback").focus({ preventScroll: true });
+  } else if (a === "qualDownload" && qualificationCompleted(q)) {
+    const rows = qualificationAssessment("final", q.lock.band);
+    const record = {
+      version: 1,
+      assessment: "Payload coolant investigation",
+      complete: true,
+      setup: q.lock,
+      diagnosis: q.diagnosis,
+      result: incidentCounts(rows, q.lock.method),
+      check: q.runs[q.review.run],
+      review: q.review.note,
+      scope: "Fictional station data and finite local checks",
+    };
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(record, null, 2)], { type: "application/json" }),
+    );
+    link.download = "anomaly-final-qualification.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+}
+
 function progress() {
   const count = (kind, ok = true) =>
     s.events.filter((e) => e[0] === kind && e[2] === ok).length;
@@ -2236,7 +2603,8 @@ function progress() {
  <h3>Evidence log</h3>${kinds.map((k) => '<div class="row item">' + k + "<span>" + count(k) + " recorded · " + count(k, false) + " retries</span></div>").join("")}
  <p>Independent attempts describe the selected exercise. Help outside the app cannot be measured. Self-reports do not affect scores.</p>
  <details><summary>All attempts</summary>${s.events.map(([kind, k, ok, mode]) => "<p>Lesson " + (k + 1) + " · " + (mode === null ? "" : ["Repair · ", "Independent · ", "Transfer · "][mode]) + kind + " · " + (ok ? "recorded" : "try again") + "</p>").join("")}</details></section>` +
-    engineeringEvidence()
+    engineeringEvidence() +
+    `<section class="strip"><h2>Final Qualification</h2><p>${qualificationCompleted(s.qualification) ? "Qualification evidence complete." : "Open the independent station investigation."}</p>${go(8, "Review qualification")}</section>`
   );
 }
 function settings() {
@@ -2270,7 +2638,7 @@ function start() {
  <p>3. Open Python Lab and step through each short example. Make a prediction before you step. Choose the next lesson when ready. In Challenges, repair the example and then write your own.</p>
  <h3>Who picked the limit?</h3><p>A manual rule uses a human decision. A learned model finds patterns in training examples. Neither guarantees a correct diagnosis.</p>
  <div class="actions">${btn("An engineer", "human") + btn("A trained model", "model")}</div><p role="status" id="answer"></p>
- <div class="actions">${btn("Reset and inspect engine", "reset", "primary") + btn("First lesson", "first")}</div></section>`
+ <div class="actions">${btn("Reset and inspect engine", "reset", "primary") + btn("First lesson", "first") + go(8, "Final qualification")}</div></section>`
   );
 }
 function render() {
@@ -2279,12 +2647,9 @@ function render() {
   cancel();
   pos = -1;
   $("nav").innerHTML = paths
-    .map((p, i) =>
-      go(
-        i,
-        icon(p) + pages[i],
-        s.page === i || (s.page === 7 && i === 2) ? "selected" : "",
-      ),
+    .map(
+      (p, i) =>
+        `<button data-act="go${i}" ${s.page === i || (s.page >= 7 && i === 2) ? 'class="selected" aria-current="page"' : ""}>${icon(p) + pages[i]}</button>`,
     )
     .join("");
   main.innerHTML = [
@@ -2296,6 +2661,7 @@ function render() {
     settings,
     start,
     engineeringPage,
+    qualificationPage,
   ][s.page]();
   if (s.page === 1) {
     frame();
@@ -2305,6 +2671,7 @@ function render() {
     $("textarea").value = s.drafts[key] ?? (task ? "" : broken);
   }
   if (s.page === 7) fillEngineering();
+  if (s.page === 8) fillQualification();
   save();
 }
 function navigate(page) {
@@ -2338,6 +2705,10 @@ function play() {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("button")?.dataset.act;
   if (!a) return;
+  if (s.page === 8 && a.startsWith("qual")) {
+    handleQualification(a);
+    return;
+  }
   if (s.page === 7 && a.startsWith("eng")) {
     handleEngineering(a);
     return;
@@ -3057,6 +3428,25 @@ function choose(i) {
 }
 $("#settings").onclick = () => navigate(5);
 document.oninput = ({ target: t }) => {
+  if (t.id === "qualificationEditor") {
+    cancel();
+    const q = qualificationState();
+    q.draft = t.value;
+    document.querySelector("[data-act=qualCancel]").disabled = true;
+    $("#qualificationOutput").textContent =
+      "Edited. Check this exact draft before saving a review.";
+    const check = qualificationCheckedRun(q);
+    $("#qualificationReviewState").textContent =
+      check < 0
+        ? "Pass all eight held-out checks on this draft before saving a review."
+        : "Eight held-out cases passed for revision " + (check + 1) + ".";
+    document.querySelector("[data-act=qualSaveReview]").disabled =
+      check < 0 || !q.diagnosis;
+    $("#qualification-receipt").outerHTML = qualificationReceipt(q);
+    save();
+    return;
+  }
+  if (t.id === "qualificationReview") return;
   if (t.id === "engineeringEditor") {
     cancel();
     engineeringState().drafts[currentEngineeringTask().id] = t.value;
@@ -3107,6 +3497,17 @@ document.onchange = async ({ target: t }) => {
       render();
       $("#" + t.id).focus();
       break;
+    case "qualificationPoint":
+    case "qualificationBand":
+    case "qualificationMethod": {
+      const q = qualificationState();
+      if (t.id === "qualificationPoint") q.point = Number(t.value);
+      if (t.id === "qualificationBand" && !q.lock) q.band = Number(t.value);
+      if (t.id === "qualificationMethod" && !q.lock) q.method = Number(t.value);
+      render();
+      $("#" + t.id).focus({ preventScroll: true });
+      break;
+    }
     case "engineeringTask":
       engineeringState().selected = t.value;
       render();

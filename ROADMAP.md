@@ -19,3 +19,6 @@ Each milestone requires a runnable offline core, beginner review, local evidence
 | M12 Change | Inject seasonality, noise, gradual deterioration, spikes, missing and faulty readings, distribution shift and concept drift separately. Jump to events, replay and compare fixed vs rolling baselines side by side with time-aware monitoring. |
 | M13 Independence | Remove scaffolds progressively. Require unseen implementation, diagnosis and transfer. Verify behaviour against hidden cases plus code review. Record hints and prior attempts separately. |
 | M14 Qualification | Integrate workshop, AI lab and incident simulator. Freeze tuning before a separate final period. Audit leakage and performance. Require independent practical assessment, accessibility review, device and offline checks, documentation and measured limitations. |
+## M14 completion evidence
+
+[Final release audit](RELEASE_AUDIT.md) records the integrated qualification, scientific checks, browser coverage, measured local performance and remaining physical-device and learner testing. Earlier studies and independent practice remain accessible without qualification prerequisites.
