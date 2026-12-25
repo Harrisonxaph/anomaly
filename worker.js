@@ -12,12 +12,16 @@ const allowed = new RegExp(
     '|"[A-Za-z ]{0,40}") *\\)) *$',
 );
 onmessage = async ({
-  data: { source, cases, name, required, lesson, current },
+  data: { source, cases, name, required, lesson, current, runtime },
 }) => {
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
-    if (lesson >= 32) {
+    if (runtime === "learning") {
+      await runLearning(source, cases, lesson);
+      return;
+    }
+    if (runtime === "evaluation") {
       await runEvaluation(source, cases, lesson);
       return;
     }
@@ -478,6 +482,73 @@ async function runEvaluation(source, cases, lesson) {
           (String(error).includes("ZeroDivision")
             ? " Check the denominator before dividing."
             : ""),
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Small numeric/list subset for the M8 plain Python exercises.
+async function runLearning(source, cases, lesson) {
+  const id =
+    "(?:sample|features|past|model|reading|old|gap|distance|distances|score|gaps|ordered|index|cutoff|warning|vibration)";
+  const number = "(?:" + id + "|[0-9]{1,3})";
+  const subtraction = number + "(?: *- *" + number + ")?";
+  const lookup =
+    "(?:sample *\\[ *[\"']temperature[\"'] *\\]|(?:gaps|ordered|distances) *\\[ *(?:index|[0-3]) *\\])";
+  const atom =
+    "(?:" +
+    number +
+    "|" +
+    lookup +
+    "|abs *[(] *" +
+    subtraction +
+    " *[)]|min *[(] *distances *[)]|sorted *[(] *gaps *[)]|past *\\[ *[01]? *: *\\]|\\[ *(?:" +
+    lookup +
+    "|" +
+    number +
+    ") *\\])";
+  const expr = atom + "(?: *(?:>=|>|<|-) *" + atom + ")?";
+  const statement = new RegExp(
+    "^(?:" + id + " *= *" + expr + "|print *[(] *" + expr + " *[)]) *$",
+  );
+  for (const [i, line] of source.split("\n").entries()) {
+    if (line.trim() && !statement.test(line))
+      throw Error(
+        "Line " +
+          (i + 1) +
+          ". Use the supplied names and the operations from the lesson.",
+      );
+  }
+
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    const fixture = [
+      () => ({ sample: { temperature: values[0] } }),
+      () => ({ past: values }),
+      () => ({ reading: values[0], old: values[1] }),
+      () => ({ distances: values }),
+      () => ({ gaps: values[0], index: values[1] }),
+      () => ({ score: values[0], cutoff: values[1] }),
+      () => ({ vibration: values[0], old: values[1], cutoff: values[2] }),
+    ][lesson - 39]();
+    for (const [key, value] of Object.entries(fixture))
+      py.runPython(key + " = " + JSON.stringify(value));
+    try {
+      py.runPython(source);
+      if (lesson === 40)
+        py.runPython(
+          'assert model is not past, "Copy the whole list with a full slice."',
+        );
+    } catch (error) {
+      throw Error(
+        String(error) + " Check the named line and the supplied values.",
       );
     }
     results.push(output.length ? output.join("\n") : null);

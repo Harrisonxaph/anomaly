@@ -17,3 +17,5 @@ M5 adds lesson indexes 20–25 and optional pattern, ddof and cutoff fields. Ver
 M6 adds dictionary construction, key lookup, nested lookup, alignment, missing-value diagnosis and fixed feature order. Prediction and feature-choice evidence remain distinct from repair and fresh Python case checks. Solar and oxygen practice exercises transfer of feature order and missing-value handling. A successful finite case check gives implementation evidence at the tested scope.
 
 M7 records Boolean predictions, outcome classification, hand tallies, repair, independently verified case outputs and cooling transfer separately. A learner who passes a finite fixture check has evidence on those cases. The final evaluation report describes the fictional rule and does not award competency by itself.
+
+M8 records feature, distance, nearest score and cutoff predictions separately from repaired or independently verified Python. The robot vibration transfer tests absolute difference and the strict warning threshold with a new sensor and units. Revealing a recorded model result does not count as implementation evidence.

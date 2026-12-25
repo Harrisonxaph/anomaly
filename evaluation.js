@@ -328,5 +328,14 @@ export function evaluationExercise(k, task) {
       " from the supplied counts. Print nothing if the denominator is zero.";
     broken = "total = tp + " + other + "\nprint(tp / total)";
   }
-  return { name, cases, prompt, broken, expected, lesson, key: task + "-" + k };
+  return {
+    name,
+    cases,
+    prompt,
+    broken,
+    expected,
+    lesson,
+    runtime: "evaluation",
+    key: task + "-" + k,
+  };
 }
