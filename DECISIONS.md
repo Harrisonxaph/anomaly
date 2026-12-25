@@ -9,3 +9,7 @@
 ## M2
 
 Use short deterministic windows and one playback cursor. The learner can see all positions at once, inspect one Python line or skip to a visit without a race between timers. Keep the originally supplied limit in the mixed stream fixed when changing the detector. New list tasks reuse the existing isolated interpreter, avoiding another dependency.
+
+## M3
+
+Teach functions with ordinary Python. Render separate entry, return and caller resumption states so learners can follow assignments across a call. Validate with actual CPython frames and check practice returns in MicroPython. Use GitHub Pages from gh-pages as the requested delivery target. A separate release lets source review continue without a merge or paid build infrastructure.

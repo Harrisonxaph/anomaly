@@ -1,4 +1,7 @@
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from functools import partial
 import shutil
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -18,9 +21,13 @@ with sync_playwright() as p:
         page.set_default_timeout(5000)
         errors = []
         page.on("pageerror", lambda error: errors.append(error))
-        server = ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+        site = TemporaryDirectory()
+        (Path(site.name) / "anomaly").symlink_to(Path.cwd(), target_is_directory=True)
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=site.name)
+        )
         Thread(target=server.serve_forever, daemon=True).start()
-        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.goto(f"http://127.0.0.1:{server.server_port}/anomaly/")
         page.wait_for_selector(".pin")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
             page.set_viewport_size({"width": width, "height": 1000})
@@ -208,6 +215,57 @@ with sync_playwright() as p:
         page.set_input_files("#file", download.value.path())
         page.wait_for_function("JSON.parse(localStorage.anomaly).k===9")
         assert json.loads(page.evaluate("localStorage.anomaly")) == data
+        click("go0")
+        click("reset")
+        click("functions")
+        page.check("#omitCall")
+        click("predictNo")
+        assert "Correct" in txt("#feedback")
+        click("step")
+        click("step")
+        assert "Ready" in txt("#trace code:last-child")
+        click("go2")
+        code = page.input_value("textarea")
+        assert "First difference" in run(code)
+        assert "passed" in run(code + "\nshow()")
+        click("go1")
+        click("next")
+        click("go2")
+        assert "passed" in run("def show(reading):\n    print(reading)")
+        click("go1")
+        click("next")
+        page.check("#printOnly")
+        click("predictNone")
+        for _ in range(5):
+            click("step")
+        assert "True\nNone" in page.text_content("#trace")
+        click("go2")
+        assert "None" in run(page.input_value("textarea"))
+        assert "passed" in run("def check(reading):\n    return reading > 80")
+        click("go1")
+        click("next")
+        click("predictTrue")
+        for _ in range(7):
+            click("step")
+        assert "Return → False" in txt("#trace")
+        for width in [375, 390, 430, 768, 820, 1024, 1440]:
+            page.set_viewport_size({"width": width, "height": 900})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.screenshot(path=f"/tmp/m3-{engine}{width}.png", full_page=True)
+            if width in (390, 1440) and engine == "chromium":
+                page.screenshot(path=f"evidence/functions-{width}.jpg", full_page=True)
+        click("go2")
+        assert "First difference" in run(page.input_value("textarea"))
+        click("task1")
+        detector = "def check(reading, limit):\n    return reading > limit"
+        assert "passed" in run(detector)
+        assert "one print or return" in run(
+            "def check(reading, limit):\n    return check(reading, limit)"
+        )
+        click("task2")
+        assert "passed" in run(detector.replace(">", "<"))
+        page.reload()
+        assert page.input_value("textarea") == detector.replace(">", "<")
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
@@ -225,5 +283,6 @@ with sync_playwright() as p:
                     "document.documentElement.scrollWidth<=innerWidth"
                 ), (width, area)
         assert not errors, errors
+        site.cleanup()
         browser.close()
         print(engine, "passed")

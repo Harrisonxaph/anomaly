@@ -1,5 +1,7 @@
 # Project Anomaly
 
+[Launch Project Anomaly on GitHub Pages](https://harrisonxaph.github.io/anomaly/)
+
 Interactive AI Anomaly Detection Laboratory · AI Engineering Academy · Build 04 · Catalogue 13
 
 Investigate fictional Asteria station readings, learn the Python behind a warning, then repair and implement a detector. The first release teaches human-written rules. No model is trained.
@@ -19,3 +21,13 @@ Choose Start Here for orientation. Open Python Lab and use Step to see browser c
 Choose **Explore lists** on Mission Control. Lessons 7–10 cover lists, indexing, loops and a warning counter. In the last lesson, select the engine preset. Compare the hand tally for > 80 with >= 80, then try Single and Empty. Use Next observation to jump between visits or Step to inspect each Python line. Replay restarts playback and Finish shows the result immediately.
 
 [Desktop counter](evidence/counter-1440.jpg) · [Phone counter](evidence/counter-390.jpg)
+
+## M3 · Reusable detectors
+
+Choose **Explore functions** to start lesson 11. Define and call a function, supply arguments, compare print with return, and use one detector with two different limits. The final practice case changes the threshold to catch hard-coded answers.
+
+[Desktop lesson](evidence/functions-1440.jpg) · [Phone lesson](evidence/functions-390.jpg)
+
+## GitHub Pages
+
+[Open the laboratory](https://harrisonxaph.github.io/anomaly/). The Pages source is the root of the separate gh-pages branch. Merging source changes to main alone does not release them. To prepare a release from a tested commit, fetch the latest publishing branch with `git fetch origin gh-pages` and run `./pages.sh`. Review the printed public repository diff and use the printed non-force push command only when publication is authorised. Confirm the GitHub Pages deployment and test the live lesson. Close older tabs and reopen the site if an older offline version is still active.

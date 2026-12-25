@@ -13,3 +13,7 @@ For release review also use touch and screen readers on real devices, verify off
 The same verifier now runs 920 more traces, bringing the total to 2,600. It compares list values, index selection, loop exhaustion, repeated line visits, old and new counter values and accumulated output across the four profiles, all sensors and all comparison operators. Empty list indexing is deliberately excluded from successful traces. The live browser test exercises the resulting IndexError with a singleton and index 1.
 
 After shutting down the server, test_ui.py also builds lists from named inputs, checks the first item, visits readings, replays, pauses, jumps to a specific index, counts ties under two different rules, tests singleton and empty windows, checks the distinction between warnings and faults, runs battery transfer and round-trips M2 evidence. It captures two additional tracked counter images.
+
+## M3 coverage
+
+The verifier adds 720 function examples across eight sensors, five comparisons and three positions relative to the boundary. It captures CPython call and return events, caller state, parameters, comparisons and printed text. The cumulative suite covers 3,320 traces. Browser tests now serve the project from /anomaly/ and run function practice offline, including missing calls, missing returns, changed thresholds, rejection of recursive syntax and battery transfer. Screenshots include both function calls and local state. Check that the public release serves functions.js and the matching service worker before reporting deployment.
