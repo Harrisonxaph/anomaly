@@ -1,0 +1,17 @@
+# Technology register
+
+Teach the operation before the tool. Only the first four rows are used in M1. The remaining entries are curriculum plans.
+
+| Tool | What goes in and comes out | Principle and ordinary equivalent | Why use it and where it stops |
+| --- | --- | --- | --- |
+| Python 3.12 and standard library | Trusted statements → trace events and text via sys and io | An interpreter evaluates statements in order. Hand-track each name and printed line first. | Reproducible development oracle. Full CPython is separate from the browser. |
+| MicroPython WebAssembly | Allowed statements and supplied integer → values, text or error | A compact Python interpreter runs inside the browser. Compare with the CPython example. | Real offline practice, smaller standard library and potential differences in error messages. Vendored micropython.mjs and micropython.wasm from @micropython/micropython-webassembly-pyscript 1.29.0-6. See runtime/LICENSE. |
+| HTML, CSS, JS and SVG | Input events and numbers → accessible controls, chart and steps | Event handlers update state. Map values to positions like a hand-drawn graph. Browser tests mirror Python comparisons. | No build or account. Browser calculations cover only authored templates. |
+| Web Workers, service worker and local storage | Code → isolated result, URL → cached response, JSON → saved state | Separate work from the page, reuse saved copies and restore named values like a Python dictionary. | Cancellation and offline use. Storage is origin-specific and can be evicted. |
+| statistics | History → mean and spread | Sum then divide, square deviations before averaging | Readable standard functions. Check sample size and denominator. |
+| NumPy | Numeric array → elementwise deviations and aggregates | Like a loop over a list with shared data type | Efficient numerical base for Pandas and Scikit-learn. Shapes and precision matter. |
+| Pandas | Labelled rows → aligned feature table | Match timestamps like dictionary keys | Convenient missing data handling. Joins can leak future information. |
+| Matplotlib | Coordinates → static plot | Place values on scaled axes | Reproducible Python figures. Supply text equivalents. |
+| Plotly | Traces → interactive browser plot | Same coordinate mapping plus events | Useful zoom and comparison at greater payload cost than SVG. |
+| Scikit-learn | Training features → fitted estimator → scores | Learn parameters like storing a historical centre then measuring distance | Consistent fitting interface. Scores require interpretation and held-out tests. |
+| PyTorch | Tensors and targets → loss, gradients and adjusted weights | Compare a reconstructed value to its input and change a weight to reduce error | Automatic differentiation for neural networks. Training cost and overfitting require controls. |

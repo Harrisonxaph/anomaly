@@ -1,0 +1,149 @@
+import os
+import shutil
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import json
+
+with sync_playwright() as p:
+    for engine in ["chromium", "webkit"]:
+        browser = getattr(p, engine).launch(
+            **(
+                {"executable_path": shutil.which("chromium")}
+                if engine == "chromium"
+                else {"executable_path": os.getenv("WEBKIT_BIN")}
+            )
+        )
+        page = browser.new_page(reduced_motion="reduce")
+        page.set_default_timeout(5000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(error))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+        Thread(target=server.serve_forever, daemon=True).start()
+        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.wait_for_selector(".pin")
+        for width in [375, 390, 430, 768, 820, 1024, 1440]:
+            page.set_viewport_size({"width": width, "height": 1000})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.screenshot(path=f"/tmp/{engine}{width}.png", full_page=True)
+            if width in [390, 1440] and engine == "chromium":
+                page.screenshot(path=f"evidence/station-{width}.jpg", full_page=True)
+        print(engine, "layouts")
+
+        def click(a):
+            page.click(f'[data-act="{a}"]')
+
+        def txt(sel):
+            return page.inner_text(sel)
+
+        assert (
+            page.eval_on_selector(".big", "e=>getComputedStyle(e).animationName")
+            == "none"
+        )
+        page.focus("[data-act=pin2]")
+        page.keyboard.press("Enter")
+        assert "68" in txt(".big")
+        click("reset")
+        page.fill("#value", "80")
+        page.keyboard.press("Tab")
+        assert "In rule range" in txt(".pill")
+        page.select_option("#op", ">=")
+        assert "Warning" in txt(".pill")
+        click("go1")
+        page.select_option("#lesson", "3")
+        click("play")
+        click("pause")
+        assert "Current 1" in txt("#trace")
+        click("restart")
+        page.select_option("#speed", "2")
+        click("false")
+        assert "Revisit" in txt("#feedback")
+        click("true")
+        assert "Correct" in txt("#feedback")
+        for _ in range(3):
+            click("step")
+        assert "Warning" in txt("#trace code:last-child")
+        page.screenshot(path="/tmp/lab.png", full_page=True)
+        if engine == "chromium":
+            page.screenshot(path="evidence/lesson.jpg", full_page=True)
+        page.reload()
+        assert page.input_value("#lesson") == "3"
+        click("go2")
+
+        def run(source):
+            page.fill("textarea", source)
+            click("run")
+            page.wait_for_function(
+                "!document.querySelector('#output').textContent.includes('Running')"
+            )
+            print(txt("#output"))
+            return txt("#output")
+
+        assert "First difference" in run('if temperature >= 80:\n    print("Warning")')
+        assert "passed" in run('if temperature > 80:\n    print("Warning")')
+        assert "First difference" in run(
+            'if temperature > 80:\n    print("Warning")\nif temperature < 80:\n    print("")'
+        )
+        assert "outside" in run("import js")
+        click("task2")
+        assert "passed" in run('if charge < 25:\n    print("Warning")')
+        click("go1")
+        page.select_option("#lesson", "0")
+        page.locator(".strip [data-act=go2]").click()
+        assert "assign" in run("print(temperature)")
+        assert "passed" in run("reading = temperature\nprint(reading)")
+        click("go1")
+        page.select_option("#lesson", "2")
+        page.locator(".strip [data-act=go2]").click()
+        assert "passed" in run("alert = temperature > 80\nprint(alert)")
+        click("go1")
+        page.select_option("#lesson", "3")
+        page.select_option("#lesson", "4")
+        page.select_option("#op", ">")
+        click("step")
+        click("step")
+        assert "Skip the indented block" in txt("#trace")
+        page.check("#outside")
+        for _ in range(3):
+            click("step")
+        assert "Checked" in txt("#trace code:last-child")
+        page.select_option("#lesson", "3")
+        page.click("#settings")
+        with page.expect_download() as download:
+            click("export")
+        data = json.loads(download.value.path().read_text())
+        assert ["Prediction", 3, False, None] in data["events"]
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.click("#settings")
+        page.on("dialog", lambda d: d.accept())
+        page.set_input_files("#file", download.value.path())
+        page.wait_for_function("JSON.parse(localStorage.anomaly).events.length>0")
+        assert json.loads(page.evaluate("localStorage.anomaly")) == data
+        page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+        server.shutdown()
+        server.server_close()
+        if engine == "chromium":
+            page.context.set_offline(True)
+        page.reload()
+        click("go1")
+        assert "Conditions" in txt("h1")
+        click("go2")
+        assert "passed" in run('if temperature > 80:\n    print("Warning")')
+        for width in [375, 390, 430, 768, 820, 1024, 1440]:
+            page.set_viewport_size({"width": width, "height": 850})
+            for area in [1, 2, 3, 4, 5, 6, 0]:
+                page.evaluate(
+                    f"document.querySelector('[data-act=go{area}]')?.click()"
+                    if area != 5
+                    else "document.querySelector('#settings').click()"
+                )
+                if area == 6:
+                    click("go0")
+                    click("go6")
+                assert page.evaluate(
+                    "document.documentElement.scrollWidth<=innerWidth"
+                ), (width, area)
+        assert not errors, errors
+        browser.close()
+        print(engine, "passed")

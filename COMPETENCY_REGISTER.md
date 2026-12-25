@@ -1,0 +1,7 @@
+# Academy evidence
+
+0 Unfamiliar · 1 Recognition · 2 Understanding · 3 Prediction · 4 Application · 5 Diagnosis · 6 Independent implementation · 7 Transfer to unfamiliar problems.
+
+Version 1 records [kind, lesson index, success, task or null] in attempt order. Tasks 0, 1 and 2 distinguish starter repair, blank implementation and battery transfer. Retrying appends evidence. Views record entry, guided events record reaching the final step, and self-reports record reflection only. Choice records the manual-rule question. Prediction records the numerical or Boolean answer. Assisted code and Independent attempt record starter availability. Debugged means a repaired starter passed. Verified cases means tested examples passed, not proof of an independently authored solution.
+
+Python displays the highest observed prediction level, capped at 3 even with coding successes. AI engineering displays recognition capped at 1 for the human-rule question. These are evidence indicators, not course grades. No rating from views, self-report or time spent. Future higher ratings require reviewed implementation, diagnosis and transfer with recorded assistance. Exported files are editable and unsuitable for secure certification.
