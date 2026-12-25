@@ -49,3 +49,9 @@ One-dimensional distance equals the absolute difference. Calibration scores leav
 The 12 fixed training observations A–L have engine temperature in °C and robot vibration in mm/s. Their inclusive historical ranges are 60–92 °C and 1–9 mm/s. Both scales are fit on this batch only. Separate temperature probes are 72, 100 and 60 °C, giving 0.375, 1.25 and 0. The browser scaler represents a constant column as zero for this lesson. The recorded comparison uses two nonconstant columns.
 
 The raw radii are 1, 2 and 4 in raw feature-coordinate units. The scaled radii are 0.125, 0.1875 and 0.25. Minimum neighbourhood counts are 2, 3 and 4, including the point itself. With scaled radius 0.125 and minimum 3, B–E form a core group and F is its border. H–K form another core group. A, G and L are noise. At 0.25 L becomes border and G remains noise. Group numbers follow encounter order and do not encode severity. No fixture contains an inspection outcome and the lesson reports no detection accuracy.
+
+## M10 isolation fixtures
+
+The one-feature fit period t1–t8 contains 67, 69, 70, 71, 72, 73, 74 and 90 °C. Three teaching trees use authored cut orders to isolate individual historical samples. Users follow 90, 71, 67 or 74 °C through those paths. The teaching score uses reference length 4 to explain direction.
+
+The actual scikit-learn model uses 24 estimators, max_samples 8, and seed 7 or 19. It receives only historical temperatures. Validation t9–t14 uses 62, 68, 74, 79, 88 and 91 °C. Final t15–t20 uses 63, 69, 75, 83, 89 and 95 °C. Scripted inspection positives are t9, t13, t15 and t19. The forest cutoff is the value at the ceiling of the retained proportion minus one in the sorted training scores. The tail choices are 25% and 50%. Ties stay clear. The fixed rule warns above 85 °C. The nearest baseline uses the matching historical tail on leave-one-out distances and warns above its learned distance cutoff. Final evaluation locks the seed and shared tail.
