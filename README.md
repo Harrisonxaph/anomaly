@@ -105,3 +105,11 @@ For a short experiment, choose **Gradual deterioration** with a three-slot windo
 In the last lesson, select **Concept drift**. Compare t9 at 70 °C with t17 at the same temperature after locking a setup and revealing the final inspections. The outcome changes while the input stays the same. Read coverage alongside precision and recall. The independent transfer uses valid earlier solar readings.
 
 [Desktop drift report](evidence/change-1440.jpg) · [Phone drift report](evidence/change-390.jpg) · [Baseline comparison](evidence/change-baselines.jpg)
+
+## M13 · Independent engineering
+
+Choose **Open engineering challenges** from Mission Control, or follow the link from lesson practice. Start by diagnosing the supplied engine counter. Predict its result at the boundary, run the public example, then repair it. Next, implement a guarded solar warning using a short plan. The evaluation report and coolant-flow transfer both open with blank editors.
+
+Run the visible example while debugging. **Check implementation** runs eight different local cases for that function and reports the first failing contract area without displaying the case inputs. Once a draft passes, add a self-review explaining a design choice or boundary. That review stays linked to the checked revision. Attempts, optional hints, predictions and reviews appear separately in Learning Progress and export with the version 1 JSON file.
+
+[Desktop engineering challenge](evidence/engineering-1440.jpg) · [Phone engineering challenge](evidence/engineering-390.jpg)

@@ -121,6 +121,14 @@ import {
   changeTrace,
   changeExercise,
 } from "./monitoring-change.js";
+import {
+  engineeringTasks,
+  engineeringById,
+  validEngineering,
+  SOURCE_LIMIT,
+  NOTE_LIMIT,
+  HIDDEN_TOTAL,
+} from "./engineering.js";
 const lessons = [
   ...intro,
   ...monitoringLessons,
@@ -162,6 +170,7 @@ const pages = [
   "Reference",
   "Settings",
   "Start Here",
+  "Independent Engineering",
 ];
 const paths = [
   "M3 11L12 3l9 8v10H3z M9 21v-7h6v7",
@@ -215,7 +224,8 @@ function valid(x) {
     typeof x.op === "string" &&
     integer(x.seed, 9999) &&
     integer(x.task, 2) &&
-    integer(x.page, 6) &&
+    integer(x.page, 7) &&
+    validEngineering(x.engineering) &&
     integer(x.k, lessons.length - 1) &&
     [x.omitCall, x.printOnly].every(
       (b) => b === undefined || typeof b === "boolean",
@@ -386,6 +396,7 @@ function mission() {
  ${controls()}<div id="measure" aria-live="polite">${readout()}${chart()}</div>
  <div id="rule">${rule()}</div></section></div>
  <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of ${lessons.length}</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <section class="strip row"><div><small>M13　 /　 Independent engineering</small><h2>Write a detector from a brief</h2>Repair, implement, review and transfer Python functions.</div>${go(7, "Open engineering challenges")}</section>
  <section class="strip row"><div><small>M12　 /　 Changing behaviour</small><h2>Monitor a changing station</h2>Replay a sensor timeline and compare fixed and rolling baselines.</div>${btn("Open Change Laboratory →", "change")}</section>
  <section class="strip row"><div><small>M11　 /　 Autoencoders</small><h2>Compress and reconstruct a sensor pair</h2>Follow four weights and compare reconstruction error with a fixed rule.</div>${btn("Open Autoencoder Laboratory →", "reconstruction")}</section>
  <section class="strip row"><div><small>M10　 /　 Isolation Forest</small><h2>Count the splits to isolation</h2>Follow a tree and compare a seeded forest with a fixed rule.</div>${btn("Open Isolation Laboratory →", "isolation")}</section>
@@ -1779,6 +1790,275 @@ function exercise() {
     key: task + "-" + s.k,
   };
 }
+function engineeringState() {
+  return (s.engineering ??= {
+    selected: engineeringTasks[0].id,
+    drafts: {},
+    events: [],
+  });
+}
+
+function currentEngineeringTask() {
+  return engineeringById[engineeringState().selected];
+}
+
+function engineeringHintLevels(state, id) {
+  return [
+    ...new Set(
+      state.events
+        .filter((e) => e.task === id && e.kind === "hint")
+        .map((e) => e.level),
+    ),
+  ];
+}
+
+function checkedEngineeringDraft(state, task, source) {
+  return state.events.findLastIndex(
+    (e) =>
+      e.task === task.id &&
+      e.kind === "check" &&
+      e.passed === HIDDEN_TOTAL &&
+      e.source === source,
+  );
+}
+
+function engineeringEvidence() {
+  const state = s.engineering;
+  if (!state?.events.length) return "";
+  return `<section class="strip"><h2>Independent engineering evidence</h2>
+  <p>Practice checks have a finite scope. Reviews are learner explanations attached to the checked revision. Help outside this lab cannot be measured.</p>
+  ${engineeringTasks
+    .map((t) => {
+      const own = state.events.filter((e) => e.task === t.id);
+      const checks = own.filter((e) => e.kind === "check");
+      const passing = checks.filter((e) => e.passed === HIDDEN_TOTAL);
+      const examples = own.filter((e) => e.kind === "example").length;
+      const hints = engineeringHintLevels(state, t.id).length;
+      const reviews = own.filter((e) => e.kind === "review").length;
+      return `<div class="row item"><b>${t.title}</b><span>${passing.length}/${checks.length} hidden attempts passed · ${examples} public runs · ${hints} hints opened · ${reviews} reviews</span></div>`;
+    })
+    .join("")}${go(7, "Open engineering challenges")}</section>`;
+}
+
+function engineeringPage() {
+  const state = engineeringState();
+  const t = currentEngineeringTask();
+  const own = state.events.filter((e) => e.task === t.id);
+  const hintLevels = engineeringHintLevels(state, t.id);
+  const predictEvent = own.findLast((e) => e.kind === "prediction");
+  const notice = own.findLast(
+    (e) => e.kind === "example" || e.kind === "check",
+  );
+  return (
+    heading(
+      "Independent Engineering",
+      "M13　 /　 Engineering Challenges",
+      go(2, "Lesson practice"),
+    ) +
+    `<section class="strip"><label>Choose a challenge<select id="engineeringTask">${engineeringTasks.map((task) => opt(task.id, task.title, t.id)).join("")}</select></label>
+   <ol class="engineering-path" aria-label="Challenge progression">${engineeringTasks.map((task) => `<li${t.id === task.id ? ' aria-current="step"' : ""}>${task.level}</li>`).join("")}</ol></section>
+   <div class="grid engineering-grid"><section>
+     <small>${t.sensor}</small><h2>${t.title}</h2>
+     <p>${t.brief}</p><p class="hint">${t.practice}</p>
+     <pre>def ${t.name}(${t.params.join(", ")}):</pre>
+     <label for="engineeringEditor">Your Python</label>
+     <textarea id="engineeringEditor" maxlength="${SOURCE_LIMIT}" spellcheck="false" autocorrect="off" autocapitalize="none" rows="12"></textarea>
+     <div class="actions">${btn("Run example", "engExample") + btn("Check implementation", "engCheck", "primary") + '<button data-act="engCancel" disabled>Cancel</button>' + btn("Insert four spaces", "engIndent")}</div>
+     <p id="engineeringOutput" tabindex="-1" role="status"></p>
+     <details><summary>Supported Python and editor controls</summary><p>Use one function with the supplied name and parameters. Use local variables, if, elif, else, return, print for public debugging, lists, arithmetic, comparisons and Boolean conditions. Use one loop over the input list, range(len(list_name)), or zip(warnings, faults) in the report task. Available expression helpers are abs, len and sum. Indent with four spaces and use up to 36 lines.</p><p>Each check calls your function with fresh inputs. Returning a result makes it available to the caller. Printing only displays it. Python runs locally in a worker that can be cancelled. Hidden cases are bundled for offline use and their inputs are withheld in the interface.</p></details>
+   </section><section><small>Public example</small>
+     <pre>${t.name}(${t.example.map(pythonText).join(", ")})</pre>
+     <p>Expected return <b>${pythonText(t.expected)}</b></p>
+     ${t.predict ? `<h3>Diagnose before changing the starter</h3><label>What does the buggy starter return?<select id="engPrediction"><option value="">Choose a count</option>${t.predict.map((v) => opt(v, v, predictEvent?.answer ?? "")).join("")}</select></label>${btn("Check prediction", "engPredict")}<p id="engPredictionStatus" role="status">${predictEvent ? (predictEvent.correct ? "Correct. The starter counts the tie." : "Trace the reading equal to the limit first.") : ""}</p>` : ""}
+     <h3>Guidance on request</h3>
+     ${t.cues.map((cue, i) => (hintLevels.includes(i) ? `<p class="hint">${cue}</p>` : btn(i === 0 ? "Show a clue" : "Show an implementation hint", "engHint" + i))).join("")}
+     <div class="actions">${btn(t.lessonLink, "engLesson")}</div>
+     <p>Opened hints are recorded for this task. The guided tasks start with supplied code or a plan.</p>
+   </section></div>
+   <section class="strip" id="engineering-review"><h2>Review your checked revision</h2>
+     <p>${t.review}</p><p id="engReviewState"></p>
+     <label for="engReview">Your review note</label><textarea id="engReview" rows="3" maxlength="${NOTE_LIMIT}"></textarea>
+     ${btn("Save review for this revision", "engReviewSave")}<p id="engReviewFeedback" tabindex="-1" role="status"></p>
+     <details><summary>Attempts and reviews for this challenge</summary>
+     ${
+       own.length
+         ? state.events
+             .map((e, i) => {
+               if (e.task !== t.id) return "";
+               const label =
+                 e.kind === "hint"
+                   ? "Hint " + (e.level + 1) + " opened"
+                   : e.kind === "prediction"
+                     ? "Starter prediction · " +
+                       (e.correct ? "correct" : "retry")
+                     : e.kind === "review"
+                       ? "Self-review for revision " + (e.check + 1)
+                       : (e.kind === "check"
+                           ? "Hidden check"
+                           : "Public example") +
+                         " · " +
+                         e.passed +
+                         "/" +
+                         (e.kind === "check" ? HIDDEN_TOTAL : 1) +
+                         " passed · " +
+                         (e.starter ? "Starter supplied. " : "No starter. ") +
+                         e.hints +
+                         " hints opened.";
+               return `<div class="engineering-log"><p>Entry ${i + 1} · ${label}</p>${e.source !== undefined ? '<details><summary>Inspect attempted code</summary><pre data-engineering-source="' + i + '"></pre></details>' : ""}${e.note !== undefined ? '<p data-engineering-note="' + i + '"></p>' : ""}</div>`;
+             })
+             .join("")
+         : "<p>No attempts recorded yet.</p>"
+     }
+     </details>
+   </section>`
+  );
+}
+
+function fillEngineering() {
+  const state = engineeringState();
+  const t = currentEngineeringTask();
+  const editor = $("#engineeringEditor");
+  editor.value = state.drafts[t.id] ?? t.starter;
+  const latest = state.events.findLast(
+    (e) => e.task === t.id && (e.kind === "example" || e.kind === "check"),
+  );
+  $("#engineeringOutput").textContent =
+    latest && latest.source === editor.value
+      ? latest.feedback
+      : "Ready · Live MicroPython on this device.";
+  document.querySelectorAll("[data-engineering-source]").forEach((el) => {
+    el.textContent = state.events[Number(el.dataset.engineeringSource)].source;
+  });
+  document.querySelectorAll("[data-engineering-note]").forEach((el) => {
+    el.textContent = state.events[Number(el.dataset.engineeringNote)].note;
+  });
+  updateEngineeringReview();
+}
+
+function updateEngineeringReview() {
+  const state = engineeringState();
+  const t = currentEngineeringTask();
+  const check = checkedEngineeringDraft(
+    state,
+    t,
+    $("#engineeringEditor").value,
+  );
+  $("#engReviewState").textContent =
+    check < 0
+      ? "Pass the hidden checks on this exact draft to attach a review."
+      : "Revision " +
+        (check + 1) +
+        " passed all hidden cases. Your review will be attached to this revision.";
+  document.querySelector("[data-act=engReviewSave]").disabled = check < 0;
+}
+
+function runEngineering(mode) {
+  cancel();
+  const state = engineeringState();
+  const t = currentEngineeringTask();
+  const source = $("#engineeringEditor").value;
+  const out = $("#engineeringOutput");
+  if (!source.trim()) {
+    out.textContent = "Write the required function before running.";
+    return;
+  }
+  out.textContent = "Running locally…";
+  document.querySelector("[data-act=engCancel]").disabled = false;
+  const hints = engineeringHintLevels(state, t.id).length;
+  function finish(passed, feedback) {
+    cancel();
+    state.events.push({
+      kind: mode,
+      task: t.id,
+      source,
+      passed,
+      feedback: feedback.slice(0, 500),
+      hints,
+      starter: !!t.starter,
+    });
+    render();
+    $("#engineeringOutput").focus({ preventScroll: true });
+  }
+  worker = new Worker("./engineering-worker.js", { type: "module" });
+  worker.onmessage = ({ data }) => finish(data.passed, data.feedback);
+  worker.onerror = () =>
+    finish(0, "Runtime unavailable. Reconnect once to cache the Python files.");
+  timeout = setTimeout(
+    () =>
+      finish(
+        0,
+        "Stopped after six seconds. Use a short function and bounded input loop.",
+      ),
+    6000,
+  );
+  worker.postMessage({ id: t.id, source, mode });
+}
+
+function handleEngineering(a) {
+  const state = engineeringState();
+  const t = currentEngineeringTask();
+  if (a === "engExample" || a === "engCheck")
+    runEngineering(a === "engExample" ? "example" : "check");
+  else if (a === "engCancel") {
+    cancel();
+    $("#engineeringOutput").textContent = "Run cancelled. No result recorded.";
+    document.querySelector("[data-act=engCancel]").disabled = true;
+  } else if (a === "engIndent") {
+    const editor = $("#engineeringEditor");
+    if (
+      editor.value.length - (editor.selectionEnd - editor.selectionStart) + 4 >
+      SOURCE_LIMIT
+    )
+      return;
+    editor.setRangeText(
+      "    ",
+      editor.selectionStart,
+      editor.selectionEnd,
+      "end",
+    );
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    editor.focus();
+  } else if (a === "engHint0" || a === "engHint1") {
+    state.events.push({ kind: "hint", task: t.id, level: Number(a.at(-1)) });
+    render();
+    $("#engineeringEditor").focus();
+  } else if (a === "engPredict" && t.predict) {
+    const answer = $("#engPrediction").value;
+    if (!t.predict.includes(answer)) {
+      $("#engPredictionStatus").textContent = "Choose a prediction first.";
+      return;
+    }
+    const correct = answer === t.prediction;
+    state.events.push({ kind: "prediction", task: t.id, answer, correct });
+    save();
+    $("#engPredictionStatus").textContent = correct
+      ? "Correct. The starter counts the tie."
+      : "Trace the reading equal to the limit first.";
+  } else if (a === "engReviewSave") {
+    const check = checkedEngineeringDraft(
+      state,
+      t,
+      $("#engineeringEditor").value,
+    );
+    const note = $("#engReview").value.trim().slice(0, NOTE_LIMIT);
+    if (check < 0 || !note) {
+      $("#engReviewFeedback").textContent =
+        check < 0
+          ? "Check this revision first."
+          : "Explain your review in the text box before saving.";
+      return;
+    }
+    state.events.push({ kind: "review", task: t.id, check, note });
+    render();
+    $("#engReviewFeedback").textContent =
+      "Review saved with revision " + (check + 1) + ".";
+    $("#engReviewFeedback").focus({ preventScroll: true });
+  } else if (a === "engLesson") {
+    s.k = t.lesson;
+    navigate(1);
+  }
+}
+
 function challenge() {
   let { name, cases, prompt } = exercise();
   return (
@@ -1814,6 +2094,7 @@ function challenge() {
  <label>Your Python<textarea maxlength="600" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea></label>
  <div class="actions">${btn("Run Python ▶", "run", "primary") + btn("Cancel", "cancel") + btn("Restore starter", "restore")}</div>
  <code id="output" role="status">Ready · Live MicroPython on this device</code>
+ <p>${go(7, "Independent engineering challenges")}</p>
  <details><summary>Editor limits and debugging help</summary>${s.k >= 61 ? "Use the supplied names, lists and indexing, sum(past), len(past), if count > 0:, if reading is not None and valid:, if warning is not None:, abs(current - baseline), comparisons and print. Indent code inside a block by four spaces." : s.k >= 55 ? "Use the names from the task, len(batch), len(batch[0]), multiplication, addition, subtraction, squared gaps, division by 2, comparisons and print. The editor runs ordinary Python in a worker." : s.k >= 50 ? "Use the supplied names. The editor accepts comparisons, for cut in cuts:, a counter, sum(lengths), len(lengths), division, a negative sign, 2 ** exponent and round(score, 3). Use four spaces inside the loop." : s.k >= 45 ? "Use the supplied names, one assignment per line, ** 2, ** 0.5, arithmetic and comparisons. For a zero range, set scaled to 0.0, then update it inside if span > 0: with four spaces. Print the final result." : s.k >= 39 ? "Use the supplied names, numeric comparisons, abs(gap), min(distances), sorted(gaps), quoted temperature key lookup or past[:]. Practise one operation per line. The editor runs plain Python locally. The library example runs in a separate environment with scikit-learn." : s.k >= 32 ? "Use the supplied names, and, or, not, print, a guard such as if total > 0: or one for match in matches: loop. Indent each block four spaces. Case values appear in the order of the names above. Use up to 12 lines." : s.k >= 26 ? "Use the names from the task. Use quoted keys in brackets, battery.get(tick), a two-item list, print, or if level is not None: with four spaces for its body. Keys and variable names must match the fixtures. This editor accepts a small subset of Python, including up to 12 lines. Use the recorded example in lesson 32 to try Pandas in a local Python environment." : "Spread exercises use the supplied names, one operation per line, abs(score), ** 0.5, print and if sd > 0: with four spaces underneath. History tasks accept total, count, mean, low, high, spread, reading, current and gap. Use one +, - or / per line, sum, len, min or max on past or window, window = past[2:4], one for reading in past: loop, an optional if count >= 1: check and print. Function tasks accept the requested definition, one indented print or return expression and a separate show() call only in lesson 11. For other tasks use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. For the list exercise, use two names separated by a comma inside brackets. Later exercises accept readings, readings[0], one for reading in readings: loop and count = count + 1. Up to 12 lines."} NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
   );
 }
@@ -1954,7 +2235,8 @@ function progress() {
  <p>${scale.map((n, i) => i + " " + n).join(" · ")}</p>
  <h3>Evidence log</h3>${kinds.map((k) => '<div class="row item">' + k + "<span>" + count(k) + " recorded · " + count(k, false) + " retries</span></div>").join("")}
  <p>Independent attempts describe the selected exercise. Help outside the app cannot be measured. Self-reports do not affect scores.</p>
- <details><summary>All attempts</summary>${s.events.map(([kind, k, ok, mode]) => "<p>Lesson " + (k + 1) + " · " + (mode === null ? "" : ["Repair · ", "Independent · ", "Transfer · "][mode]) + kind + " · " + (ok ? "recorded" : "try again") + "</p>").join("")}</details></section>`
+ <details><summary>All attempts</summary>${s.events.map(([kind, k, ok, mode]) => "<p>Lesson " + (k + 1) + " · " + (mode === null ? "" : ["Repair · ", "Independent · ", "Transfer · "][mode]) + kind + " · " + (ok ? "recorded" : "try again") + "</p>").join("")}</details></section>` +
+    engineeringEvidence()
   );
 }
 function settings() {
@@ -1997,7 +2279,13 @@ function render() {
   cancel();
   pos = -1;
   $("nav").innerHTML = paths
-    .map((p, i) => go(i, icon(p) + pages[i], s.page === i ? "selected" : ""))
+    .map((p, i) =>
+      go(
+        i,
+        icon(p) + pages[i],
+        s.page === i || (s.page === 7 && i === 2) ? "selected" : "",
+      ),
+    )
     .join("");
   main.innerHTML = [
     mission,
@@ -2007,6 +2295,7 @@ function render() {
     reference,
     settings,
     start,
+    engineeringPage,
   ][s.page]();
   if (s.page === 1) {
     frame();
@@ -2015,6 +2304,7 @@ function render() {
     let { key, broken } = exercise();
     $("textarea").value = s.drafts[key] ?? (task ? "" : broken);
   }
+  if (s.page === 7) fillEngineering();
   save();
 }
 function navigate(page) {
@@ -2048,6 +2338,10 @@ function play() {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("button")?.dataset.act;
   if (!a) return;
+  if (s.page === 7 && a.startsWith("eng")) {
+    handleEngineering(a);
+    return;
+  }
   if (a === "changeCheck") {
     const guess = $("#changeGuess").value.trim();
     if (!guess) {
@@ -2763,6 +3057,18 @@ function choose(i) {
 }
 $("#settings").onclick = () => navigate(5);
 document.oninput = ({ target: t }) => {
+  if (t.id === "engineeringEditor") {
+    cancel();
+    engineeringState().drafts[currentEngineeringTask().id] = t.value;
+    $("#engineeringOutput").textContent =
+      "Edited · Check this exact draft again.";
+    document.querySelector("[data-act=engCancel]").disabled = true;
+    $("#engReviewFeedback").textContent = "";
+    updateEngineeringReview();
+    save();
+    return;
+  }
+  if (t.id === "engReview") return;
   if (t.tagName === "TEXTAREA") {
     cancel();
     $("#output").textContent = "Edited · Run to check this version.";
@@ -2800,6 +3106,11 @@ document.onchange = async ({ target: t }) => {
       s[t.id] = t.checked;
       render();
       $("#" + t.id).focus();
+      break;
+    case "engineeringTask":
+      engineeringState().selected = t.value;
+      render();
+      $("#engineeringTask").focus({ preventScroll: true });
       break;
     case "changePoint":
       stopMonitor();

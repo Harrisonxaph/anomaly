@@ -83,3 +83,9 @@ Verified 9,822 CPython traces, five training checkpoints, the first gradient upd
 Lessons 62–67 teach timestamps, a fixed historical mean, a time-slot rolling window, quality gates, comparative warnings and concept drift. Nine deterministic scenarios isolate different changes. The learner can replay, pause, change speed, move one sample, jump to an event and inspect the past inputs. Final evaluation locks scenario, seed, window and cutoff. Missing or rejected observations remain visible and unavailable decisions are reported separately from quiet predictions.
 
 Verified 11,118 CPython traces and checked 243 chronological configurations with exact rational arithmetic. Chromium and WebKit exercised offline practice and the report across seven viewport widths. Physical devices, assistive technology and learner outcomes remain open. M13 introduces more independent programming and debugging challenges.
+
+## M13 — Independent engineering
+
+Four challenges progress from an inclusive-boundary repair through a plan-only solar detector to a blank evaluation function and an unfamiliar coolant-flow alert. The editor runs a public example and eight separate cases per task. It checks actual output types, values and unchanged arguments. The progress record preserves hints, scaffolding, failed attempts, passing revisions and written review notes. The learner's review is attached to the exact successful source.
+
+The four public and 32 unseen cases match CPython. Chromium and WebKit exercise the offline checks, typed returns, cancellation, immutable code-review links, progress export/import and seven viewport widths. Physical devices, assistive technology and learner outcomes remain open. M14 will integrate the final qualification and review the full application.
