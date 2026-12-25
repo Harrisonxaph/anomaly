@@ -23,3 +23,5 @@ M8 records feature, distance, nearest score and cutoff predictions separately fr
 M9 records numerical distance and scaling predictions, neighbourhood membership, core and noise predictions, verified Python repairs and independent cases. The solar and battery transfer checks squared gaps and the inclusive radius boundary. The noise interpretation choice records conceptual evidence only.
 
 M10 tracks split, path length, mean and score predictions separately from repair and verified original Python cases. Cooling transfer combines an unrounded score and strict cutoff comparison. Choosing a model configuration or revealing final metrics does not itself establish implementation competence.
+
+M11 keeps shape, encoding, decoding, squared-error and weight-update predictions separate from repair and independent Python outputs. The solar-and-charge transfer checks a new pair of gaps against an inclusive quiet boundary. Viewing a measured training curve or revealing evaluation outcomes does not establish implementation competence.

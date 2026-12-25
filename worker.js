@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (runtime === "reconstruction") {
+      await runReconstruction(source, cases, lesson);
+      return;
+    }
     if (runtime === "isolation") {
       await runIsolation(source, cases, lesson);
       return;
@@ -679,6 +683,83 @@ async function runIsolation(source, cases, lesson) {
     });
     for (const [key, value] of Object.entries(fixtures[lesson - 50](values)))
       py.runPython(key + " = " + JSON.stringify(value));
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        String(error) + " Check the named line and the supplied values.",
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Bounded numeric expressions for the ordinary Python reconstruction exercises.
+async function runReconstruction(source, cases, lesson) {
+  const id =
+    "(?:batch|rows|features|heat|vibration|code|w_heat|w_vibration|heat_back|vibration_back|gap_heat|gap_vibration|gap_solar|gap_charge|mse|weight|rate|gradient|updated|cutoff|warning)";
+  const atom =
+    "(?:" +
+    id +
+    "|-?[0-9]{1,3}(?:[.][0-9]{1,4})?|len *[(] *batch(?: *\\[ *0 *\\])? *[)])";
+  const term = atom + "(?: *(?:[*][*] *2|[*] *" + atom + "))?";
+  const pair = term + " *[+/-] *" + term;
+  const expr =
+    "(?:" +
+    term +
+    "|" +
+    pair +
+    "|[(] *" +
+    pair +
+    " *[)] */ *2|" +
+    atom +
+    " *(?:>=|>) *" +
+    atom +
+    ")";
+  const statement = new RegExp(
+    "^(?:" +
+      id +
+      " *= *" +
+      expr +
+      "|print *[(] *" +
+      expr +
+      "(?: *, *" +
+      expr +
+      ")? *[)]) *$",
+  );
+  for (const [index, line] of source.split("\n").entries()) {
+    if (line.trim() && !statement.test(line))
+      throw Error(
+        "Line " +
+          (index + 1) +
+          ". Use the supplied names and the list or arithmetic operations from this lesson.",
+      );
+  }
+  const fixtures = [
+    (v) => ({ batch: v }),
+    (v) => ({ heat: v[0], vibration: v[1] }),
+    (v) => ({ code: v[0], w_heat: v[1], w_vibration: v[2] }),
+    (v) => ({ gap_heat: v[0], gap_vibration: v[1] }),
+    (v) => ({ weight: v[0], rate: v[1], gradient: v[2] }),
+    (v) => ({ mse: v[0], cutoff: v[1] }),
+    (v) => ({ gap_solar: v[0], gap_charge: v[1], cutoff: v[2] }),
+  ];
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    for (const [key, value] of Object.entries(fixtures[lesson - 55](values))) {
+      // Feature inputs are floats even when the particular reading is integral.
+      const literal =
+        typeof value === "number" && lesson !== 55 && Number.isInteger(value)
+          ? value.toFixed(1)
+          : JSON.stringify(value);
+      py.runPython(key + " = " + literal);
+    }
     try {
       py.runPython(source);
     } catch (error) {

@@ -876,6 +876,87 @@ with sync_playwright() as p:
         evidence = json.loads(page.evaluate("localStorage.anomaly"))
         assert evidence["isoLocked"] == [1, 25]
         assert ["Verified cases", 54, True, 2] in evidence["events"]
+        click("go0")
+        page.focus('[data-act="reconstruction"]')
+        page.keyboard.press("Enter")
+        assert "Give readings a shape" in txt("h1")
+        solutions = [
+            "print(len(batch), len(batch[0]))",
+            "code = heat * 0.5 + vibration * 0.5\nprint(code)",
+            "print(code * w_heat, code * w_vibration)",
+            "mse = (gap_heat ** 2 + gap_vibration ** 2) / 2\nprint(mse)",
+            "updated = weight - rate * gradient\nprint(updated)",
+            "print(mse > cutoff)",
+        ]
+        for k, code in enumerate(solutions, 55):
+            page.select_option("#lesson", str(k))
+            if k == 55:
+                page.fill("#aeGuess", "2")
+                click("aeCheck")
+                assert "Correct" in txt("#feedback")
+            if k == 56:
+                page.select_option("#aePoint", "1")
+                page.fill("#aeGuess", "0.5")
+                click("aeCheck")
+                assert "Correct" in txt("#feedback")
+            if k == 58:
+                page.fill("#aeGuess", "0.0625")
+                click("aeCheck")
+                assert "Correct" in txt("#feedback")
+                for _ in range(4):
+                    click("step")
+                assert "0.0625" in txt("#trace code:last-child")
+            if k == 59:
+                start_loss = txt("#aeTraining")
+                assert "0.3216" in start_loss
+                page.select_option("#aeCheckpoint", "4")
+                assert "0.0002669" in txt("#aeTraining")
+                page.select_option("#aeGuess", "Decreases")
+                click("aeCheck")
+                assert "Correct" in txt("#feedback")
+                page.click("summary:has-text('Inspect the later probe')")
+                assert "Squared gap" in txt('table:has(caption:has-text("Per-feature errors"))')
+                page.set_viewport_size({"width": 1440, "height": 950})
+                if engine == "chromium":
+                    page.screenshot(path="evidence/autoencoder-loss.jpg", full_page=True)
+            if k == 60:
+                page.select_option("#aeRow", "4")
+                page.select_option("#aeGuess", "False")
+                click("aeCheck")
+                assert "Correct" in txt("#feedback")
+                click("aeReveal")
+                assert "t13" in txt("#aeFailure") and "fixed rule flags" in txt("#aeFailure")
+                t13 = page.get_by_role("row").filter(has=page.get_by_role("rowheader", name="t13", exact=True))
+                assert t13.get_by_role("cell").all_inner_texts()[-3:] == ["No", "Yes", "Yes"]
+                click("aeFreeze")
+                assert "Fault" not in page.locator(".evaluation-table").last.inner_text()
+                click("aeFinalReveal")
+                final = page.locator(".evaluation-table").last.inner_text()
+                assert "Fault" in final
+                page.select_option("#aeCutoff", "0")
+                assert page.locator(".evaluation-table").last.inner_text() == final
+                assert "Locked cutoff 0.012" in txt("#ae-locked")
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m11-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/autoencoder-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            assert "First difference" in run(page.input_value("textarea"))
+            click("task1")
+            assert "passed" in run(code)
+            if k == 60:
+                click("task2")
+                assert "passed" in run("mse = (gap_solar ** 2 + gap_charge ** 2) / 2\nprint(mse > cutoff)")
+                assert "Line 1" in run("import torch")
+            click("go1")
+        page.reload()
+        assert page.input_value("#aeCutoff") == "0"
+        assert page.locator(".evaluation-table").last.inner_text() == final
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))
+        assert evidence["aeLocked"] == 1
+        assert ["Verified cases", 60, True, 2] in evidence["events"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
