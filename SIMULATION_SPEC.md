@@ -63,3 +63,21 @@ The chronological t1–t8 fit batch contains engine temperatures of 64–80 °C 
 The validation window t9–t14 and final period t15–t20 are separate. Scripted inspections mark t11 and t13 as validation faults and t17, t18 and t19 as final faults. The fixed rule warns above 78 °C. The autoencoder warns when mean squared reconstruction error across both scaled features strictly exceeds the learner's cutoff of 0.002, 0.012 or 0.05. The cutoff changes on validation only. Final scoring retains the locked value.
 
 The real training run uses seed 13, CPU float64, two bias-free linear layers (2 → 1 → 2), mean squared error and full-batch SGD at 0.2 for 120 updates. Epoch 0 is the untrained network. The training loss drops from 0.3216468 to 0.0002669. Joint high readings such as t13 follow the learned relationship and can reconstruct well even when the simulator specifies a fault.
+
+## M12 chronological fixtures
+
+The engine reference cycle repeats 70, 71, 72, 73, 74, 73, 72 and 71 °C for 24 numbered time slots. The mean of the eight fit readings is 72 °C. t9–t16 is validation and t17–t24 is final. Each scenario changes only the following component. The scenario setting is an educational description and is not consumed by either predictor.
+
+| Scenario | Injection | Scripted physical faults |
+| --- | --- | --- |
+| Reference cycle | No perturbation | None |
+| Seasonal cycle | Repeat offsets 0, +4, +8, 0, −4, −8 °C from t9 | None |
+| Sensor noise | From t9 add integer jitter in [−6, +6] °C from a seeded LCG | None |
+| Gradual deterioration | Add t−8 °C from t9 | t14 onward |
+| Sudden spikes | Add 20 °C at t12 and 15 °C at t19 | t12 and t19 |
+| Missing samples | Null values at t12–t15 and t19 | None |
+| Faulty samples | Reject raw 140 °C at t12 and −20 °C at t19 | None |
+| Distribution shift | Add a stable 9 °C load offset from t13 | None |
+| Concept drift | Keep the identical reference values. From t17 the changed cooling regime treats readings at or below 71 °C as faults | t17, t18, t24 |
+
+The LCG updates at every timestamp with multiplier 1664525 and increment 1013904223 modulo 2³². Seed is an integer from 0 to 9999. Each detector warns when its absolute residual strictly exceeds the selected 4, 6 or 8 °C cutoff. Rolling means average valid readings in exactly the previous 3, 4 or 6 time slots. Missing or rejected entries do not extend the window. A valid later reading can move a future baseline after its own decision, without using its truth label. Report unscored rows separately and use the intersection of scored rows and actual faults for conditional recall. Show unscored fault counts alongside recall.

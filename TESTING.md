@@ -67,3 +67,9 @@ The browser suite checks synchronized split rendering and rewind, reduced motion
 Run `python verify.py` for 9,822 CPython traces, including 39 reconstruction examples covering shapes, weighted calculations, checkpoints and strict warning decisions.
 
 Run `python record_autoencoder.py` in a local Python environment with CPU-only PyTorch 2.7.1 to retrain and compare the measured output. The generator verifies five training losses against plain numerical replay, the first recorded weight update, all 12 later reconstructions with their per-feature errors, six comparison reports and the known low-error miss. The browser suite exercises the training plot and textual values, later probe, validation cutoff, frozen final report, local practice and solar/charge transfer after an offline reload. Inspect the rendered outputs across seven widths.
+
+## M12 coverage
+
+Run `python verify.py` for 11,118 CPython traces, including 1,296 new chronological and quality-gate examples. Run `python verify_change.py` to compare 243 scenario, seed, window and cutoff settings and 5,832 observations with exact rational arithmetic in plain Python. It checks historical ranges, exclusions, no-score handling, forecasts and separated comparison periods.
+
+Browser tests cover replay, speed, event jumps, quality rejections, empty windows, deterioration, a locked concept-drift report and local solar transfer after an offline reload. Review the chart, result table and labels at seven viewport widths in Chromium and WebKit.

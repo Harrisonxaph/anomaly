@@ -25,3 +25,5 @@ M9 records numerical distance and scaling predictions, neighbourhood membership,
 M10 tracks split, path length, mean and score predictions separately from repair and verified original Python cases. Cooling transfer combines an unrounded score and strict cutoff comparison. Choosing a model configuration or revealing final metrics does not itself establish implementation competence.
 
 M11 keeps shape, encoding, decoding, squared-error and weight-update predictions separate from repair and independent Python outputs. The solar-and-charge transfer checks a new pair of gaps against an inclusive quiet boundary. Viewing a measured training curve or revealing evaluation outcomes does not establish implementation competence.
+
+M12 records timestamp, mean, quality-gate, warning and missed-fault predictions separately from debugging and independent Python results. The solar transfer evaluates the combination of an earlier sample window, a no-data guard and an absolute cutoff. Inspecting a drift report does not establish independent implementation.

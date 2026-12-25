@@ -981,3 +981,54 @@ textarea {
 .ae-loss-selected {
   fill: #ffca72;
 }
+
+.change-plot {
+  margin: 1rem 0;
+}
+.change-plot svg {
+  width: 100%;
+  display: block;
+  fill: #c1cfe1;
+  font:
+    11px system-ui,
+    sans-serif;
+}
+.change-fit-zone {
+  fill: #13273a;
+  fill-opacity: 0.7;
+}
+.change-actual,
+.change-fixed,
+.change-rolling {
+  fill: none;
+  stroke-width: 1.8px;
+}
+.change-actual {
+  stroke: #86e3ec;
+}
+.change-fixed {
+  stroke: #c1cfe1;
+  stroke-dasharray: 7 4;
+}
+.change-rolling {
+  stroke: #d8a4ff;
+  stroke-dasharray: 2 4;
+}
+.change-missing {
+  fill: #ffca72;
+}
+.change-options,
+.change-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.change-comparison div {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.change-comparison dd {
+  margin: 0.25rem 0;
+  color: #c1cfe1;
+}

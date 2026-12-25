@@ -77,3 +77,9 @@ Verified 9,783 CPython traces. Reconstructed 40 fitted scores from tree paths an
 Lessons 56–61 teach feature shape, a weighted encoder, decoding, per-feature squared errors, a gradient descent update and validation thresholding. The chart uses five measured checkpoints from a four-weight CPU PyTorch model. A later probe can be replayed using measured checkpoint weights while the historical fit remains fixed. The comparison exposes a joint-high fault with very low reconstruction error. The final cutoff stays locked and the solar-and-charge transfer runs locally.
 
 Verified 9,822 CPython traces, five training checkpoints, the first gradient update, 12 reconstructions and six paired reports. Chromium and WebKit covered the lessons and seven viewport widths, including offline practice. The browser shows recorded training and plain numerical replay. Physical devices, assistive technology and learner outcomes remain open. M12 introduces behavior that changes over time.
+
+## M12 — Changing behaviour
+
+Lessons 62–67 teach timestamps, a fixed historical mean, a time-slot rolling window, quality gates, comparative warnings and concept drift. Nine deterministic scenarios isolate different changes. The learner can replay, pause, change speed, move one sample, jump to an event and inspect the past inputs. Final evaluation locks scenario, seed, window and cutoff. Missing or rejected observations remain visible and unavailable decisions are reported separately from quiet predictions.
+
+Verified 11,118 CPython traces and checked 243 chronological configurations with exact rational arithmetic. Chromium and WebKit exercised offline practice and the report across seven viewport widths. Physical devices, assistive technology and learner outcomes remain open. M13 introduces more independent programming and debugging challenges.
