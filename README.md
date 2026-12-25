@@ -63,3 +63,11 @@ Choose **Explore evaluation** for lessons 33–39. Use `and`, `or` and `not` wit
 Tally the four outcomes by hand before stepping through the Python counter. Calculate precision from warnings and recall from verified faults. Try the 100 °C limit and the no-fault drill to see why a zero denominator leaves a metric undefined. In the last lesson, lock a limit on t1–t6, predict on t7–t12, and reveal the later inspections. The offline transfer challenge asks you to identify missed cooling faults in Python.
 
 [Desktop evaluation report](evidence/evaluation-1440.jpg) · [Phone evaluation report](evidence/evaluation-390.jpg)
+
+## M8 · Introduction to machine learning
+
+Open **AI Laboratory** from Mission Control. Lessons 40–45 select an engine feature, fit a reference from historical readings, calculate a distance, find the nearest example, set a cutoff and issue a prediction. The app shows plain Python before the recorded scikit-learn equivalent.
+
+In lesson 45, choose validation point t14 at 95 °C. With the baseline history and a 25% tail, the closest example is 84 °C. The distance of 11 °C exceeds the cutoff of 3 °C. Switch to **Two injected training spikes**. The history now includes 95 °C, so its distance is zero. Compare both detectors with the validation inspections, then lock a setup before revealing the final outcomes. The independent transfer uses robot vibration.
+
+[Desktop AI laboratory](evidence/learning-1440.jpg) · [Phone AI laboratory](evidence/learning-390.jpg)
