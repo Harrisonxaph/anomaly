@@ -15,3 +15,11 @@ sw.js precaches the static shell and offline practice assets. Runtime bytes down
 monitoring.js adds pure sequence generation, four lesson templates and exercise cases. app.js selects either trace builder. An index marks the active sample and visit marks a successful loop binding. Jumping reads the stored post-line snapshot, so repeated values at different positions remain distinct. Exhaustion executes the loop header once more. Observation jumps do not create a second simulation clock or automatically grant guided completion.
 
 The worker additionally permits a two-name list literal in the list-building task. Later tasks allow single-digit indexing into readings, one top-level for loop over the supplied short list and the exact counter increment. The exercise runner creates Python lists from trusted numeric fixtures. It still runs actual submitted statements in MicroPython. Unsupported syntax is rejected before execution. No nested loops, methods, user-controlled imports or general calls are enabled.
+
+## M3 and hosting
+
+functions.js supplies four authored lesson traces. Each call records definition, entry, body and resumption separately. The viewer highlights the calling line twice because the caller must wait for the function to finish. Caller names persist while parameter bindings disappear on resumption. A value returned to the caller is distinct from the accumulated output.
+
+The M3 worker permits the requested signature, a single print or return expression and a separate show() call in lesson 11. Its harness supplies numeric arguments in later exercises. It inspects the actual Boolean returned by MicroPython and independently captures print output. No calls within expressions, recursion, new libraries or increased resource limits.
+
+Pages serves a static release at /anomaly/ with relative URLs. The service worker caches the subdirectory shell and local interpreter assets. Release snapshots use a temporary Git index and a commit parented only on the previous gh-pages tip. This keeps build artifacts, learner data, screenshots and source branch history separate from the published asset inventory. Keep the asset list in pages.sh and sw.js aligned when adding modules.

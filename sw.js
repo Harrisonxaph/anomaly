@@ -1,23 +1,26 @@
-const cache = "anomaly-m2-v1";
+const cache = "anomaly-m3-v1";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(cache)
       .then((c) =>
-        c.addAll([
-          "./",
-          "index.html",
-          "style.css",
-          "app.js",
-          "model.js",
-          "monitoring.js",
-          "station.webp",
-          "orbit.svg",
-          "manifest.json",
-          "worker.js",
-          "runtime/micropython.mjs",
-          "runtime/micropython.wasm",
-        ]),
+        c.addAll(
+          [
+            "./",
+            "index.html",
+            "style.css",
+            "app.js",
+            "model.js",
+            "monitoring.js",
+            "functions.js",
+            "station.webp",
+            "orbit.svg",
+            "manifest.json",
+            "worker.js",
+            "runtime/micropython.mjs",
+            "runtime/micropython.wasm",
+          ].map((path) => new Request(path, { cache: "reload" })),
+        ),
       ),
   );
 self.onactivate = (e) => e.waitUntil(self.clients.claim());
