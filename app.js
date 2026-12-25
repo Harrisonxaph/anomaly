@@ -1,0 +1,667 @@
+import {
+  baseline,
+  historyFor,
+  sensors,
+  ops,
+  words,
+  trace,
+  lessons,
+} from "./model.js";
+const $ = (s) => document.querySelector(s),
+  main = $("main");
+const pages = [
+  "Mission Control",
+  "Python Lab",
+  "Challenges",
+  "Progress",
+  "Reference",
+  "Settings",
+  "Start Here",
+];
+const paths = [
+  "M3 11L12 3l9 8v10H3z M9 21v-7h6v7",
+  "M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+  "M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v2q0 5 4 5m8-7h4v2q0 5-4 5m-4 2v6m-5 1h10",
+  "M4 20v-6m7 6V9m7 11V4",
+  "M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14",
+];
+function icon(d) {
+  return (
+    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="' +
+    d +
+    '"/></svg>'
+  );
+}
+const kinds = [
+  "Viewed",
+  "Guided",
+  "Prediction",
+  "Assisted code",
+  "Independent attempt",
+  "Debugged",
+  "Self-report",
+  "Verified cases",
+  "Choice",
+];
+let s = {
+    version: 1,
+    ...baseline(),
+    page: 0,
+    k: 0,
+    events: [],
+    drafts: {},
+    task: 0,
+    speed: 1,
+  },
+  pos = -1,
+  timer,
+  worker,
+  timeout,
+  outside = false,
+  task = 0;
+const integer = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
+function valid(x) {
+  return (
+    x?.version === 1 &&
+    integer(x.i, 7) &&
+    integer(x.value, 120) &&
+    integer(x.limit, 120) &&
+    Object.hasOwn(ops, x.op) &&
+    typeof x.op === "string" &&
+    integer(x.seed, 9999) &&
+    integer(x.task, 2) &&
+    integer(x.page, 6) &&
+    integer(x.k, 5) &&
+    [0.5, 1, 2].includes(x.speed) &&
+    Array.isArray(x.events) &&
+    x.events.every(
+      (e) =>
+        Array.isArray(e) &&
+        kinds.includes(e[0]) &&
+        integer(e[1], 5) &&
+        typeof e[2] === "boolean" &&
+        (e[3] === null || integer(e[3], 2)),
+    ) &&
+    x.drafts?.constructor === Object &&
+    Object.values(x.drafts).every(
+      (d) => typeof d === "string" && d.length <= 600,
+    )
+  );
+}
+try {
+  let data = JSON.parse(localStorage.anomaly);
+  if (valid(data)) s = data;
+} catch {}
+task = s.task;
+function save() {
+  s.task = task;
+  try {
+    localStorage.anomaly = JSON.stringify(s);
+    $("#save").textContent = "Saved on this device.";
+  } catch {
+    $("#save").textContent = "Storage unavailable. Export before closing.";
+  }
+}
+function record(kind, ok = true) {
+  s.events.push([kind, s.k, ok, s.page === 2 ? task : null]);
+  save();
+}
+const btn = (text, action, cls = "") =>
+  `<button class="${cls}" data-act="${action}">${text}</button>`;
+const go = (n, label = pages[n], cls = "") => btn(label, "go" + n, cls);
+const opt = (v, t, selected) =>
+  `<option value="${v}" ${selected === v ? "selected" : ""}>${t}</option>`;
+const pad = (n) => String(n).padStart(2, "0");
+const warn = () => ops[s.op](s.value, s.limit);
+function heading(title, sub, extra = "") {
+  return `<div class="row heading"><div><small>${sub}</small><h1>${title}</h1></div><div class="actions">${extra}</div></div>`;
+}
+function controls() {
+  return `<label>Sensor<select id="sensor">${sensors.map(([n], i) => opt(i, n, s.i)).join("")}</select></label>
+ <div class="fields"><label>Reading<input type="number" min="0" max="120" id="value" value="${s.value}"></label>
+ <label>Test<select id="op">${Object.keys(ops)
+   .map((o) => opt(o, o, s.op))
+   .join("")}</select></label>
+ <label>Limit<input type="number" min="0" max="120" id="limit" value="${s.limit}"></label></div>
+ <div id="adjust"><input aria-label="Adjust reading" id="slider" type="range" value="${s.value}" min="0" max="120"></div>`;
+}
+function chart() {
+  let a = [...historyFor(s.i, s.seed), s.value],
+    lo = Math.min(...a, s.limit) - 4,
+    hi = Math.max(...a, s.limit) + 4;
+  const y = (v) => 77 - (72 * (v - lo)) / (hi - lo);
+  let pts = a.map((v, i) => i * 14 + "," + y(v)).join(" ");
+  return `<svg viewBox="-2 0 330 84" role="img" aria-label="Last 24 readings, oldest first: ${a.join(", ")}. Dashed limit at ${s.limit}">
+ <defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#26ddf7" stop-opacity=".32"/><stop offset="1" stop-color="#26ddf7" stop-opacity="0"/></linearGradient></defs>
+ <path d="M0 15H322M0 41H322M0 67H322" stroke="#28384c"/>
+ <polygon points="0,82 ${pts} 322,82" fill="url(#fade)"/>
+ <path d="M0 ${y(s.limit)}H322" stroke="#ffbe58" stroke-dasharray="5 4"/>
+ <polyline points="${pts}" fill="none" stroke="#4be3f5" stroke-width="2"/>
+ <circle cx="322" cy="${y(s.value)}" r="4" fill="currentColor"/></svg>
+ <div class="row muted"><span>Past ${Math.min(...a.slice(0, -1))}–${Math.max(...a.slice(0, -1))}</span><span class="amber">┄ Limit ${s.limit}</span>Now</div>`;
+}
+function readout() {
+  const unit = sensors[s.i][2];
+  return `<div class="row"><b class="big">${s.value}<em> ${unit}</em></b><b class="pill ${warn() ? "hot" : ""}">${warn() ? "△ Warning" : "✓ In rule range"}</b></div>`;
+}
+function mission() {
+  return (
+    heading(
+      "Mission Control",
+      "Orbital station　 /　 Asteria",
+      go(6, "Start here　↗") + btn("↺　Reset", "reset"),
+    ) +
+    `<div class="grid"><section class="space"><div class="row"><small>◉　Station overview</small><span class="live">●　Simulated</span></div>
+ <div class="scene"><img src="station.webp" alt="Asteria station above Earth with solar arrays, habitat and twin engines">
+ ${sensors.map(([label, , , , , , , x, y], i) => `<button style="left:${x}%;top:${y}%" data-act="pin${i}" aria-label="${label}" title="${label}" aria-pressed="${s.i === i}" class="pin ${s.i === i && warn() ? "alert" : ""}"></button>`).join("")}</div>
+ <div class="legend"><span>⊙　Select a sensor</span><span>08 systems</span></div></section>
+ <section class="inspect"><small>${icon("M1 12h6l3-9 4 18 3-9h6")} Sensor inspector</small>
+ ${controls()}<div id="measure" aria-live="polite">${readout()}${chart()}</div>
+ <div id="rule">${rule()}</div></section></div>
+ <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of 06</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <details><summary>How do I know if something is unusual?</summary>Compare the last point with the earlier readings and the dashed limit. A genuine spike could come from a normal manoeuvre. A stuck sensor can look normal during a fault. Our manually chosen rule only checks the latest value. Try moving it to the limit and changing the test. The chart shows 23 earlier readings and the current one, equally spaced. Its height scale adjusts to fit. All limits are fictional.</details>`
+  );
+}
+function rule() {
+  return `Warn when the reading is <b>${words[s.op]} ${s.limit} ${sensors[s.i][2]}</b>.`;
+}
+function lab() {
+  let [name, goal, story, experiment, summary] = lessons[s.k];
+  return (
+    heading(
+      name,
+      "Python laboratory　 /　 M1",
+      `<select aria-label="Lesson" id="lesson">${lessons.map(([n], i) => opt(i, pad(i + 1) + "　" + n, s.k)).join("")}</select>`,
+    ) +
+    `<div class="grid"><section><small>Objective</small><h2>${goal}</h2><p>${story}</p>
+ <p class="hint">Try it · ${experiment}</p>
+ <details><summary>How to read this example</summary>A name such as temperature stands for a reading. The single = stores the value on the right under the name on the left. print is a built-in operation. Round brackets call it with the item to display. ${s.k >= 2 ? "The test compares the reading with the limit. True means yes. False means no." : ""} ${s.k >= 3 ? "The colon introduces a group. Four spaces at the start put a line in that group. Double quotes mark text to display exactly as written." : ""}</details><br>
+ <small>Worked example · browser calculation</small>
+ <div id="trace"></div>
+ <div class="actions">${btn("↺ Restart", "restart") + btn("Back", "back") + btn("Step →", "step", "primary") + btn("Play", "play") + btn("Pause", "pause")}
+ <select aria-label="Playback speed" id="speed">${[0.5, 1, 2].map((v) => opt(v, v + "×", s.speed)).join("")}</select></div>
+ <div id="history"></div></section>
+ <section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
+ ${s.k === 4 ? '<label><input type="checkbox" id="outside" ' + (outside ? "checked" : "") + "> Move Checked to left margin</label>" : ""}
+ ${btn("Use 95 > 80 example", "example")}<h3>Predict before stepping</h3><div id="quiz">${quiz()}</div><p role="status" id="feedback"></p></section></div>
+ <section class="strip"><small>Remember</small><h2>${summary}</h2><p>Repair a mistake, then write your own example without a starter.</p><div class="actions">${go(2, "Practice this lesson", "primary") + btn("I understand", "report") + (s.k < 5 ? btn("Next lesson →", "next") : "")}</div><span role="status" id="report"></span></section>`
+  );
+}
+function quiz() {
+  return s.k < 2
+    ? 'What number will print? <input aria-label="Prediction" id="guess" type="number">' +
+        btn("Check", "guess")
+    : `What will ${s.value} ${s.op} ${s.limit} give? <div class="actions">${btn("True", "true") + btn("False", "false")}</div>`;
+}
+function frame() {
+  let { lines, steps } = trace(s.k, s, outside),
+    cur = steps[pos],
+    prev = steps[pos - 1];
+  let history = steps.slice(0, pos + 1);
+  $("#trace").innerHTML =
+    `<pre>${lines.map((line, i) => `<span class="${cur?.line === i + 1 ? "current" : ""}"><i>${i + 1}</i>${line.replaceAll("<", "&lt;")}</span>`).join("")}</pre>
+ <div class="row muted">Previous ${prev?.line || "–"}　 Current ${cur?.line || "–"}　 Next ${steps[pos + 1]?.line || "end"}</div>
+ <div aria-live="polite"><p>${cur?.note || "Step to run line 1 in this illustration. Python reads from top to bottom unless a decision changes the path."}</p>
+ <small>Variables · old → current</small>
+ <code>${
+   Object.entries(cur?.vars || {})
+     .map(
+       ([n, v]) =>
+         n +
+         "　" +
+         (prev?.vars[n] ?? "unset") +
+         " → " +
+         v +
+         " (" +
+         (typeof v === "number" ? "int" : "bool") +
+         ")",
+     )
+     .join("\n") || "No names yet"
+ }</code>
+ Condition　${cur?.condition || "—"}<code>Print  ›  ${cur?.output || "(nothing)"}</code></div>`;
+  $("#history").innerHTML =
+    "<details><summary>Execution history (" +
+    history.length +
+    ")</summary>" +
+    history.map((t) => "<p>Line " + t.line + " · " + t.note + "</p>").join("") +
+    "</details>";
+  if (pos === steps.length - 1) stop();
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+function advance() {
+  let end = trace(s.k, s, outside).steps.length - 1;
+  if (pos < end) {
+    pos++;
+    if (pos === end) record("Guided");
+    frame();
+  }
+}
+function exercise() {
+  const transfer = task === 2,
+    name = transfer ? "charge" : "temperature",
+    k = transfer ? 5 : s.k;
+  const test = transfer ? "< 25" : k === 5 ? ">= 80" : "> 80";
+  const cases = transfer ? [24, 25, 30, 0] : [95, 80, 72, 81];
+  const expected = cases.map((n) => {
+    let active = transfer ? n < 25 : k === 5 ? n >= 80 : n > 80;
+    return k < 2
+      ? String(n)
+      : k === 2
+        ? active
+          ? "True"
+          : "False"
+        : active
+          ? "Warning"
+          : null;
+  });
+  const required = ["reading", "copy", "alert"][k];
+  const prompt =
+    k < 2
+      ? "Assign " +
+        name +
+        " to a new name called " +
+        required +
+        " and print that new name."
+      : k === 2
+        ? "Save the result of temperature > 80 as alert and print alert."
+        : 'Use if to print "Warning" only when ' +
+          name +
+          " " +
+          test +
+          ". Otherwise print nothing.";
+  const broken = [
+    "reading = temperature\nprint(read)",
+    "copy == temperature\nprint(copy)",
+    "alert = temperature >= 80\nprint(alert)",
+    'if temperature < 80:\n    print("Warning")',
+    'if temperature > 80:\nprint("Warning")',
+    'if temperature > 80:\n    print("Warning")',
+  ][k];
+  return {
+    name,
+    cases,
+    expected,
+    required,
+    prompt,
+    broken,
+    key: task + "-" + s.k,
+  };
+}
+function challenge() {
+  let { name, cases, prompt } = exercise();
+  return (
+    heading(
+      "Engineering Challenges",
+      "M1　 /　 " + lessons[s.k][0],
+      go(1, "← Lesson"),
+    ) +
+    `<section><div class="actions">${["Repair", "Write independently", "Transfer to battery"].map((n, i) => btn(n, "task" + i, i === task ? "primary" : "")).join("")}</div>
+ <h2>${prompt}</h2><p>The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.join(", ")}. ${task === 0 ? "Find and fix the broken line." : task === 2 ? "Low charge is unusual here. Review lesson 6 first." : "Start from a blank editor."}</p>
+ <label>Your Python<textarea maxlength="600" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea></label>
+ <div class="actions">${btn("Run Python ▶", "run", "primary") + btn("Cancel", "cancel") + btn("Restore starter", "restore")}</div>
+ <code id="output" role="status">Ready · Live MicroPython on this device</code>
+ <details><summary>Editor limits and debugging help</summary>Use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. Up to 12 lines. NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
+  );
+}
+function cancel() {
+  clearTimeout(timeout);
+  worker?.terminate();
+  worker = null;
+}
+function run() {
+  cancel();
+  const source = $("textarea").value,
+    out = $("#output"),
+    { name, cases, expected, required } = exercise();
+  if (!source.trim()) {
+    out.textContent = "Write your first line before running.";
+    return;
+  }
+  out.textContent = "Running locally…";
+  function finish(message, ok = false) {
+    cancel();
+    out.textContent = message;
+    record(task ? "Independent attempt" : "Assisted code", ok);
+    if (ok) {
+      record("Verified cases");
+      if (!task) record("Debugged");
+    }
+  }
+  worker = new Worker("./worker.js", { type: "module" });
+  timeout = setTimeout(
+    () =>
+      finish(
+        "Stopped after 6 seconds. Check that the local runtime is available.",
+      ),
+    6000,
+  );
+  worker.onerror = () =>
+    finish("Runtime unavailable. Reconnect once to cache the Python files.");
+  worker.onmessage = ({ data: { results, error } }) => {
+    if (error)
+      return finish(
+        error + "\nReview names, = for assignment, and spacing under if.",
+      );
+    let diff = results.findIndex((r, i) => r !== expected[i]);
+    const show = (v) => (v === null ? "(no output)" : JSON.stringify(v));
+    let msg = cases
+      .map((n, i) => name + " = " + n + " → " + show(results[i]))
+      .join("\n");
+    finish(
+      msg +
+        "\n" +
+        (diff < 0
+          ? "All four output checks passed."
+          : "First difference at " +
+            cases[diff] +
+            ". Expected " +
+            show(expected[diff]) +
+            ". " +
+            (s.k < 2 && task !== 2
+              ? "Print the name holding the supplied value."
+              : "Check direction and whether equality counts. Try stepping through the boundary.")),
+      diff < 0,
+    );
+  };
+  worker.postMessage({ name, cases, source, required });
+}
+const scale = [
+  "Unfamiliar",
+  "Recognition",
+  "Understanding",
+  "Prediction",
+  "Application",
+  "Diagnosis",
+  "Independent implementation",
+  "Transfer to unfamiliar problems",
+];
+function progress() {
+  const count = (kind, ok = true) =>
+    s.events.filter((e) => e[0] === kind && e[2] === ok).length;
+  return (
+    heading(
+      "Learning Progress",
+      "Academy　 /　 Local evidence",
+      go(5, "Export or import"),
+    ) +
+    `<section><h2>Python · ${count("Prediction") ? 3 : 0} / 7</h2>Highest observed prediction evidence. Example checks alone cannot verify independent implementation.
+ <h2>AI engineering · ${count("Choice") ? 1 : 0} / 7</h2>Recognition of manual rules. ${go(6, "Review question")}
+ <p>${scale.map((n, i) => i + " " + n).join(" · ")}</p>
+ <h3>Evidence log</h3>${kinds.map((k) => '<div class="row item">' + k + "<span>" + count(k) + " recorded · " + count(k, false) + " retries</span></div>").join("")}
+ <p>Independent attempts describe the selected exercise. Help outside the app cannot be measured. Self-reports do not affect scores.</p>
+ <details><summary>All attempts</summary>${s.events.map(([kind, k, ok, mode]) => "<p>Lesson " + (k + 1) + " · " + (mode === null ? "" : ["Repair · ", "Independent · ", "Transfer · "][mode]) + kind + " · " + (ok ? "recorded" : "try again") + "</p>").join("")}</details></section>`
+  );
+}
+function settings() {
+  return (
+    heading("Settings", "Local workspace") +
+    `<section><h2>Sensor history</h2><p>The same seed recreates the same 23 previous readings. Reset restores the engine example and seed 13. Evidence stays intact.</p>
+ <label>Seed (0–9999)<input type="number" id="seed" min="0" max="9999" value="${s.seed}"></label><div class="actions">${go(0, "Inspect history") + btn("Reset sensors", "reset")}</div>
+ <h2>Progress and code</h2><p>Stored in this browser. Export before clearing site data. Import replaces local progress and drafts.</p>
+ ${btn("Export JSON", "export")}<label>Import version 1<input type="file" accept=".json" id="file"></label><p id="message" role="status"></p></section>`
+  );
+}
+function reference() {
+  return (
+    heading("Reference Library", "M1　 /　 Illustrative examples") +
+    `<section><h2>Read a rule</h2><pre>temperature = 95\nif temperature > 80:\n    print("Warning")</pre>
+ <p>Line 1 gives a whole number (int) a name. A name can contain letters, digits and underscores but cannot begin with a digit. Names are case sensitive.</p>
+ <p>Line 2 asks a question. One = assigns, two == compare. True and False are Boolean values. The colon starts a block.</p>
+ <p>Line 3 belongs to the block because it begins with four spaces. print is a built-in function, a named operation. Parentheses call it with the text between quotes as its argument. It displays text. A return value instead goes back to the caller. print returns None, meaning no useful result.</p>
+ ${Object.entries(words)
+   .map(([o, w]) => '<div class="row item"><b>' + o + "</b>" + w + "</div>")
+   .join("")}
+ <h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
+  );
+}
+function start() {
+  return (
+    heading("Start Here", "AI Engineering Academy　 /　 Project 04") +
+    `<section><h2>Investigate an engine warning</h2>
+ <p>1. Reset the station. Select the engine ring and compare 95 °C with earlier readings near 72 °C. The latest point is unusual. A manoeuvre might explain it. A warning is a prediction, and only an investigation can verify a fault.</p>
+ <p>2. Our fictional rule warns above 80 °C. Set the reading to 80. A strict greater-than test excludes a tie. A normal reading can still hide a fault.</p>
+ <p>3. Open Python Lab and step through each short example. Make a prediction before you step. Choose the next lesson when ready. In Challenges, repair the example and then write your own.</p>
+ <h3>Who picked the limit?</h3><p>A manual rule uses a human decision. A learned model finds patterns in training examples. Neither guarantees a correct diagnosis.</p>
+ <div class="actions">${btn("An engineer", "human") + btn("A trained model", "model")}</div><p role="status" id="answer"></p>
+ <div class="actions">${btn("Reset and inspect engine", "reset", "primary") + btn("First lesson", "first")}</div></section>`
+  );
+}
+function render() {
+  stop();
+  cancel();
+  pos = -1;
+  $("nav").innerHTML = paths
+    .map((p, i) => go(i, icon(p) + pages[i], s.page === i ? "selected" : ""))
+    .join("");
+  main.innerHTML = [
+    mission,
+    lab,
+    challenge,
+    progress,
+    reference,
+    settings,
+    start,
+  ][s.page]();
+  if (s.page === 1) {
+    frame();
+    record("Viewed");
+  }
+  if (s.page === 2) {
+    let { key, broken } = exercise();
+    $("textarea").value = s.drafts[key] ?? (task ? "" : broken);
+  }
+  save();
+}
+function navigate(page) {
+  if (page === 2 && s.page === 1) task = 0;
+  s.page = page;
+  render();
+  main.focus();
+  window.scrollTo(0, 0);
+}
+function update() {
+  stop();
+  pos = -1;
+  $("#measure").innerHTML = readout() + (s.page === 0 ? chart() : "");
+  $("#rule").innerHTML = rule();
+  if (!s.page) $(".pin[aria-pressed=true]").classList.toggle("alert", warn());
+  else {
+    frame();
+    $("#quiz").innerHTML = quiz();
+    $("#feedback").textContent = "";
+  }
+  save();
+}
+function play() {
+  stop();
+  if (pos === trace(s.k, s, outside).steps.length - 1) pos = -1;
+  advance();
+  if (pos < trace(s.k, s, outside).steps.length - 1)
+    timer = setInterval(advance, 1600 / s.speed);
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("button")?.dataset.act;
+  if (!a) return;
+  if (a.startsWith("go")) return navigate(+a.slice(2));
+  if (a.startsWith("pin")) {
+    choose(+a.slice(3));
+    document
+      .querySelector('[data-act="' + a + '"]')
+      .focus({ preventScroll: true });
+    if (innerWidth < 850) $(".inspect").scrollIntoView();
+    return;
+  }
+  if (a.startsWith("task")) {
+    task = +a.slice(4);
+    render();
+    $("textarea").focus();
+    return;
+  }
+  switch (a) {
+    case "reset":
+      Object.assign(s, baseline());
+      navigate(0);
+      break;
+    case "example":
+      Object.assign(s, baseline(), { seed: s.seed });
+      outside = false;
+      render();
+      break;
+    case "first":
+    case "next":
+      s.k = a === "first" ? 0 : s.k + 1;
+      outside = false;
+      navigate(1);
+      break;
+    case "restart":
+      stop();
+      pos = -1;
+      frame();
+      break;
+    case "back":
+      stop();
+      pos = Math.max(-1, pos - 1);
+      frame();
+      break;
+    case "step":
+      stop();
+      advance();
+      break;
+    case "play":
+      play();
+      break;
+    case "pause":
+      stop();
+      break;
+    case "report":
+      record("Self-report");
+      $("#report").textContent = "Reflection saved.";
+      break;
+    case "guess":
+    case "true":
+    case "false": {
+      const ok =
+        a === "guess"
+          ? $("#guess").valueAsNumber === s.value
+          : (a === "true") === warn();
+      record("Prediction", ok);
+      $("#feedback").textContent = ok
+        ? "Correct. Step to see why."
+        : s.k < 2
+          ? "Check line 1. If x = 2, print(x) displays 2. Try again."
+          : "Revisit line 2. " +
+            trace(s.k, s).steps[1].note +
+            " Try 3 and 3 with the same test.";
+      break;
+    }
+    case "human":
+    case "model":
+      record("Choice", a === "human");
+      $("#answer").textContent =
+        a === "human"
+          ? "Correct. We chose 80 ourselves."
+          : "No training examples were used. A person set the limit. Try again.";
+      break;
+    case "run":
+      run();
+      break;
+    case "cancel":
+      if (worker) {
+        cancel();
+        $("#output").textContent = "Cancelled.";
+      }
+      break;
+    case "restore":
+      delete s.drafts[exercise().key];
+      render();
+      break;
+    case "export": {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(s)], { type: "application/json" }),
+      );
+      link.download = "anomaly-v1.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+  }
+});
+function choose(i) {
+  Object.assign(s, baseline(i), { seed: s.seed });
+  render();
+}
+$("#settings").onclick = () => navigate(5);
+document.oninput = ({ target: t }) => {
+  if (t.tagName === "TEXTAREA") {
+    cancel();
+    $("#output").textContent = "Edited · Run to check this version.";
+    s.drafts[exercise().key] = t.value;
+    save();
+  }
+  if (t.id === "slider") {
+    s.value = +t.value;
+    $("#value").value = s.value;
+    update();
+  }
+};
+document.onchange = async ({ target: t }) => {
+  switch (t.id) {
+    case "sensor":
+      choose(+t.value);
+      $("#sensor").focus();
+      break;
+    case "lesson":
+      s.k = +t.value;
+      outside = false;
+      navigate(1);
+      break;
+    case "outside":
+      outside = t.checked;
+      update();
+      break;
+    case "speed":
+      s.speed = +t.value;
+      if (timer) {
+        stop();
+        timer = setInterval(advance, 1600 / s.speed);
+      }
+      save();
+      break;
+    case "seed":
+    case "limit":
+    case "value":
+    case "op":
+      if (t.id !== "op" && (!t.validity.valid || !t.value)) {
+        t.value = s[t.id];
+        return;
+      }
+      s[t.id] = t.id === "op" ? t.value : +t.value;
+      if (t.id === "seed") save();
+      else {
+        $("#slider").value = s.value;
+        update();
+      }
+      break;
+    case "file":
+      try {
+        const file = t.files[0];
+        if (file.size > 5000000) throw Error();
+        const data = JSON.parse(await file.text());
+        if (!valid(data)) throw Error();
+        if (confirm("Replace local progress and drafts?")) {
+          s = data;
+          task = data.task;
+          outside = false;
+          navigate(s.page);
+        }
+      } catch {
+        $("#message").textContent =
+          "Invalid or oversized version 1 file. Progress unchanged.";
+      }
+  }
+};
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
