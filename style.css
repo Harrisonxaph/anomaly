@@ -835,3 +835,62 @@ textarea {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 1rem;
 }
+
+.cluster-figure {
+  margin: 1rem 0;
+}
+.cluster-figure svg {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+.cluster-figure text {
+  fill: #d7e5f6;
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.cluster-grid {
+  fill: #071020;
+  stroke: #55708b;
+}
+.cluster-guide {
+  fill: none;
+  stroke: #23374f;
+}
+.cluster-radius {
+  fill: #103649;
+  fill-opacity: 0.4;
+  stroke: #75d8e4;
+  stroke-dasharray: 5 3;
+}
+.cluster-pair {
+  fill: none;
+  stroke: #ffca72;
+  stroke-width: 2px;
+}
+.cluster-point {
+  fill: #80e8e9;
+}
+.cluster-group-1 {
+  fill: #ffca72;
+}
+.cluster-group-2 {
+  fill: #cdb5ff;
+}
+.cluster-group-3 {
+  fill: #f0b5d0;
+}
+.cluster-noise {
+  fill: none;
+  stroke: #c9d6e8;
+  stroke-width: 2px;
+}
+.cluster-noise text {
+  stroke: none;
+}
+.cluster-point .cluster-ring {
+  fill: none;
+  stroke: #f7faff;
+  stroke-width: 1.5px;
+}

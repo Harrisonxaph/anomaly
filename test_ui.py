@@ -699,6 +699,104 @@ with sync_playwright() as p:
         evidence = json.loads(page.evaluate("localStorage.anomaly"))
         assert evidence["learnLocked"] == [1, 25]
         assert ["Verified cases", 44, True, 2] in evidence["events"]
+        click("go0")
+        page.focus('[data-act="clustering"]')
+        page.keyboard.press("Enter")
+        assert "Measure distance" in txt("h1")
+        solutions = [
+            "squared = dx ** 2 + dy ** 2\nprint(squared ** 0.5)",
+            "span = high - low\nscaled = 0.0\nif span > 0:\n    scaled = (reading - low) / span\nprint(scaled)",
+            "print(gap <= eps)",
+            "print(count >= minimum)",
+            "print(label == -1)",
+        ]
+        for k, code in enumerate(solutions, 45):
+            page.select_option("#lesson", str(k))
+            if k == 45:
+                page.fill("#clusterGuess", "4")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#clusterOther", "3")
+                page.fill("#clusterGuess", "1")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#clusterOther", "2")
+            if k == 46:
+                page.fill("#clusterGuess", "1.25")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                for _ in range(6):
+                    click("step")
+                assert "1.25" in txt("#trace code:last-child")
+                anchors = txt("#clusterAnchors")
+                page.select_option("#clusterProbe", "0")
+                assert txt("#clusterAnchors") == anchors
+            if k == 47:
+                page.select_option("#clusterGuess", "True")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                for _ in range(4):
+                    click("step")
+                assert "True" in txt("#trace code:last-child")
+                page.select_option("#clusterScale", "0")
+                page.select_option("#clusterGuess", "False")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#clusterScale", "1")
+            if k == 48:
+                page.select_option("#clusterPoint", "5")
+                page.select_option("#clusterGuess", "False")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#clusterMin", "2")
+                page.select_option("#clusterGuess", "True")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#clusterMin", "3")
+            if k == 49:
+                assert "Border" in txt("#clusterSelected")
+                page.select_option("#clusterPoint", "6")
+                assert "Noise" in txt("#clusterSelected")
+                page.select_option("#clusterPoint", "11")
+                assert "Noise" in txt("#clusterSelected")
+                page.select_option("#clusterRadius", "2")
+                assert "Border" in txt("#clusterSelected")
+                page.select_option("#clusterRadius", "0")
+                page.select_option("#clusterPoint", "6")
+                page.select_option("#clusterGuess", "True")
+                click("clusterCheck")
+                assert "Correct" in txt("#feedback")
+                for _ in range(3):
+                    click("step")
+                click("clusterFault")
+                assert "Inspect" in txt("#clusterReason")
+                click("clusterInvestigate")
+                assert "Correct" in txt("#clusterReason")
+                page.click("summary:has-text('compare with scikit-learn')")
+                assert "Recorded scikit-learn" in txt("#clusterRecorded")
+                assert "−1" in txt("#clusterSelected")
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m9-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/clustering-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            diagnosis = run(page.input_value("textarea"))
+            assert ("ZeroDivision" if k == 46 else "First difference") in diagnosis
+            click("task1")
+            assert "passed" in run(code)
+            if k == 49:
+                click("task2")
+                assert "passed" in run("squared = dx ** 2 + dy ** 2\ngap = squared ** 0.5\nprint(gap <= eps)")
+                assert "Line 1" in run("import sklearn")
+            click("go1")
+        page.reload()
+        assert page.input_value("#clusterScale") == "1"
+        assert page.input_value("#clusterPoint") == "6"
+        assert "Noise" in txt("#clusterSelected")
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))
+        assert ["Verified cases", 49, True, 2] in evidence["events"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:

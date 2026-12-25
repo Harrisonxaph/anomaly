@@ -71,3 +71,11 @@ Open **AI Laboratory** from Mission Control. Lessons 40–45 select an engine fe
 In lesson 45, choose validation point t14 at 95 °C. With the baseline history and a 25% tail, the closest example is 84 °C. The distance of 11 °C exceeds the cutoff of 3 °C. Switch to **Two injected training spikes**. The history now includes 95 °C, so its distance is zero. Compare both detectors with the validation inspections, then lock a setup before revealing the final outcomes. The independent transfer uses robot vibration.
 
 [Desktop AI laboratory](evidence/learning-1440.jpg) · [Phone AI laboratory](evidence/learning-390.jpg)
+
+## M9 · Clustering
+
+Open **Clustering Laboratory** for lessons 46–50. Calculate a two-feature distance, then use historical minimums and ranges to scale temperature and vibration. Compare a later 100 °C probe with the historical maximum of 92 °C. Its scaled coordinate is 1.25 because the scale stays fixed.
+
+In **Read a DBSCAN result**, choose scaled coordinates, eps 0.125 and minimum 3. Point F is border and G is noise. Increase eps to 0.25 to see L join as a border. Compare the grouping procedure with the recorded scikit-learn labels, then use the offline editor to transfer the inclusive radius check to solar and battery.
+
+[Desktop clustering laboratory](evidence/clustering-1440.jpg) · [Phone clustering laboratory](evidence/clustering-390.jpg)
