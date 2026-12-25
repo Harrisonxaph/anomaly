@@ -15,7 +15,29 @@ onmessage = async ({ data: { source, cases, name, required } }) => {
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    const stream = name === "readings";
+    let loopSeen = false;
     for (const [i, line] of source.split("\n").entries()) {
+      if (
+        name === "first and second" &&
+        /^readings *= *\[ *(?:first|second) *, *(?:first|second) *\] *$/.test(
+          line,
+        )
+      )
+        continue;
+      if (stream) {
+        if (/^for +reading +in +readings *:$/.test(line)) {
+          if (loopSeen) throw Error("Use one loop over readings.");
+          loopSeen = true;
+          continue;
+        }
+        if (
+          /^ *(?:count *= *count *[+] *1|(?:print *[(] *readings\[[0-9]\] *[)]|[a-z_]+ *= *readings\[[0-9]\])) *$/.test(
+            line,
+          )
+        )
+          continue;
+      }
       if (
         line.trim() &&
         (!allowed.test(line) ||
@@ -36,8 +58,21 @@ onmessage = async ({ data: { source, cases, name, required } }) => {
         heapsize: 131072,
         stdout: (line) => output.push(line),
       });
-      py.globals.set(name, n);
-      py.runPython(source);
+      if (name === "first and second") {
+        py.globals.set("first", n[0]);
+        py.globals.set("second", n[1]);
+      } else if (stream) py.runPython("readings = " + JSON.stringify(n));
+      else py.globals.set(name, n);
+      try {
+        py.runPython(source);
+      } catch (error) {
+        const hint = String(error).includes("IndexError")
+          ? " Count from index 0. A single item has no index 1."
+          : "";
+        throw Error(
+          "Input " + JSON.stringify(n) + " · " + String(error) + hint,
+        );
+      }
       if (required) {
         const assigned = py.globals.get(required);
         const expected = required === "alert" ? n > 80 : n;

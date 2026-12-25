@@ -4,9 +4,23 @@ import {
   sensors,
   ops,
   words,
-  trace,
-  lessons,
+  trace as singleTrace,
+  lessons as intro,
 } from "./model.js";
+import {
+  monitoringLessons,
+  monitoringTrace,
+  monitoringExercise,
+  samples,
+  listText,
+} from "./monitoring.js";
+const lessons = [...intro, ...monitoringLessons];
+function trace(k, s, outside) {
+  return k < 6 ? singleTrace(k, s, outside) : monitoringTrace(k, s);
+}
+function display(v) {
+  return Array.isArray(v) ? listText(v) : v;
+}
 const $ = (s) => document.querySelector(s),
   main = $("main");
 const pages = [
@@ -71,14 +85,17 @@ function valid(x) {
     integer(x.seed, 9999) &&
     integer(x.task, 2) &&
     integer(x.page, 6) &&
-    integer(x.k, 5) &&
+    integer(x.k, 9) &&
+    integer(x.series ?? 0, 3) &&
+    integer(x.pick ?? 0, 4) &&
+    !(x.k === 7 && x.series === 2) &&
     [0.5, 1, 2].includes(x.speed) &&
     Array.isArray(x.events) &&
     x.events.every(
       (e) =>
         Array.isArray(e) &&
         kinds.includes(e[0]) &&
-        integer(e[1], 5) &&
+        integer(e[1], 9) &&
         typeof e[2] === "boolean" &&
         (e[3] === null || integer(e[3], 2)),
     ) &&
@@ -158,33 +175,86 @@ function mission() {
  <section class="inspect"><small>${icon("M1 12h6l3-9 4 18 3-9h6")} Sensor inspector</small>
  ${controls()}<div id="measure" aria-live="polite">${readout()}${chart()}</div>
  <div id="rule">${rule()}</div></section></div>
- <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of 06</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of 10</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <section class="strip row"><div><small>M2　 /　 Continuous monitoring</small><h2>Follow a stream of readings</h2>Collect a list, visit each item and count warnings.</div>${btn("Explore lists →", "monitor")}</section>
  <details><summary>How do I know if something is unusual?</summary>Compare the last point with the earlier readings and the dashed limit. A genuine spike could come from a normal manoeuvre. A stuck sensor can look normal during a fault. Our manually chosen rule only checks the latest value. Try moving it to the limit and changing the test. The chart shows 23 earlier readings and the current one, equally spaced. Its height scale adjusts to fit. All limits are fictional.</details>`
   );
 }
 function rule() {
   return `Warn when the reading is <b>${words[s.op]} ${s.limit} ${sensors[s.i][2]}</b>.`;
 }
+function streamPanel() {
+  const a = samples(s),
+    unit = sensors[s.i][2];
+  return `<section><small>Simulated stream · ${unit}</small>
+ <label>Sensor<select id="sensor">${sensors.map(([n], i) => opt(i, n, s.i)).join("")}</select></label>
+ <label>Sequence<select id="series">${["Mixed", "Single", "Empty", "Seeded history"].map((n, i) => (i === 2 && s.k === 7 ? "" : opt(i, n, s.series ?? 0))).join("")}</select></label>
+
+ <p class="muted">${["First historical value, original limit, selected reading twice, second historical value.", "Only the selected reading.", "No observations. Indexing requires a nonempty list.", "First five historical values from seed " + s.seed + "."][s.series ?? 0]}</p>
+ ${s.k === 7 ? `<label>Index<select id="pick">${a.map((v, i) => opt(i, i + " → " + v, Math.min(s.pick ?? 0, a.length - 1))).join("")}</select></label>Empty lists have no valid index.` : ""}
+
+ <div class="fields">${(s.series ?? 0) < 2 ? '<label>Reading<input id="value" type="number" min="0" max="120" value="' + s.value + '"></label>' : ""}
+ ${
+   s.k === 9
+     ? `<label>Test<select id="op">${Object.keys(ops)
+         .map((o) => opt(o, o, s.op))
+         .join(
+           "",
+         )}</select></label><label>Limit<input type="number" min="0" max="120" id="limit" value="${s.limit}"></label>`
+     : ""
+ }</div>
+ ${s.k === 9 ? "<p>" + rule() + "</p>" : ""}
+ ${btn("Engine preset", "example")}
+ <h3>Predict before stepping</h3><div id="quiz">${["How many items are in the list?", "Which integer will print?", "How many lines will print?", "How many readings will trigger warnings?"][s.k - 6]}
+ <input aria-label="Prediction" id="guess" type="number">${btn("Check", "guess")}</div><p id="feedback" role="status"></p></section>`;
+}
+function tape(index) {
+  const a = samples(s);
+  if ($("#tape").childElementCount) {
+    Array.from($("#tape").children).forEach((element, i) => {
+      if (s.k >= 8) element.setAttribute("aria-pressed", String(i === index));
+      else element.classList.toggle("active", i === index);
+    });
+    return;
+  }
+  $("#tape").innerHTML =
+    a
+      .map((v, i) => {
+        const content =
+          (s.k === 6 ? "Item " + (i + 1) : "Index " + i) + "<b>" + v + "</b>";
+        return s.k >= 8
+          ? `<button data-act="visit${i}" aria-pressed="${i === index}">${content}</button>`
+          : `<span class="${i === index ? "active" : ""}">${content}</span>`;
+      })
+      .join("") || "<code>[] · Empty list</code>";
+}
 function lab() {
   let [name, goal, story, experiment, summary] = lessons[s.k];
   return (
     heading(
       name,
-      "Python laboratory　 /　 M1",
+      s.k < 6 ? "Python laboratory　 /　 M1" : "Continuous monitoring　 /　 M2",
       `<select aria-label="Lesson" id="lesson">${lessons.map(([n], i) => opt(i, pad(i + 1) + "　" + n, s.k)).join("")}</select>`,
     ) +
     `<div class="grid"><section><small>Objective</small><h2>${goal}</h2><p>${story}</p>
  <p class="hint">Try it · ${experiment}</p>
- <details><summary>How to read this example</summary>A name such as temperature stands for a reading. The single = stores the value on the right under the name on the left. print is a built-in operation. Round brackets call it with the item to display. ${s.k >= 2 ? "The test compares the reading with the limit. True means yes. False means no." : ""} ${s.k >= 3 ? "The colon introduces a group. Four spaces at the start put a line in that group. Double quotes mark text to display exactly as written." : ""}</details><br>
+ ${s.k >= 6 ? "" : `<details><summary>How to read this example</summary>A name such as temperature stands for a reading. The single = stores the value on the right under the name on the left. print is a built-in operation. Round brackets call it with the item to display. ${s.k >= 2 ? "The test compares the reading with the limit. True means yes. False means no." : ""} ${s.k >= 3 ? "The colon introduces a group. Four spaces at the start put a line in that group. Double quotes mark text to display exactly as written." : ""}</details><br>`}
  <small>Worked example · browser calculation</small>
- <div id="trace"></div>
+ ${s.k >= 6 ? '<div class="tape" id="tape"></div>' : ""}
+ ${s.k >= 8 ? `<div class="actions">${btn("Replay", "replay") + btn("Next observation", "observe") + btn("Finish", "finish")}</div><p class="muted">Select a reading to jump to its visit. Finish shows the final output.</p>` : ""}
+ ${s.k < 6 ? '<div id="trace"></div>' : ""}
  <div class="actions">${btn("↺ Restart", "restart") + btn("Back", "back") + btn("Step →", "step", "primary") + btn("Play", "play") + btn("Pause", "pause")}
  <select aria-label="Playback speed" id="speed">${[0.5, 1, 2].map((v) => opt(v, v + "×", s.speed)).join("")}</select></div>
+ ${s.k >= 6 ? '<div id="trace"></div>' : ""}
  <div id="history"></div></section>
- <section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
+ ${
+   s.k >= 6
+     ? streamPanel()
+     : `<section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
  ${s.k === 4 ? '<label><input type="checkbox" id="outside" ' + (outside ? "checked" : "") + "> Move Checked to left margin</label>" : ""}
- ${btn("Use 95 > 80 example", "example")}<h3>Predict before stepping</h3><div id="quiz">${quiz()}</div><p role="status" id="feedback"></p></section></div>
- <section class="strip"><small>Remember</small><h2>${summary}</h2><p>Repair a mistake, then write your own example without a starter.</p><div class="actions">${go(2, "Practice this lesson", "primary") + btn("I understand", "report") + (s.k < 5 ? btn("Next lesson →", "next") : "")}</div><span role="status" id="report"></span></section>`
+ ${btn("Use 95 > 80 example", "example")}<h3>Predict before stepping</h3><div id="quiz">${quiz()}</div><p role="status" id="feedback"></p></section>`
+ }</div>
+ <section class="strip"><small>Remember</small><h2>${summary}</h2>${s.k === 9 ? `<p>Two adjacent high readings triggered warnings. How many faults are confirmed?</p><div class="actions">${btn("Two faults", "two") + btn("We cannot tell", "uncertain")}</div><p id="reason" role="status"></p>` : ""}<p>Repair a mistake, then write your own example without a starter.</p><div class="actions">${go(2, "Practice this lesson", "primary") + btn("I understand", "report") + (s.k < 9 ? btn("Next lesson →", "next") : "")}</div><span role="status" id="report"></span></section>`
   );
 }
 function quiz() {
@@ -197,6 +267,7 @@ function frame() {
   let { lines, steps } = trace(s.k, s, outside),
     cur = steps[pos],
     prev = steps[pos - 1];
+  if (s.k >= 6) tape(cur?.index ?? -1);
   let history = steps.slice(0, pos + 1);
   $("#trace").innerHTML =
     `<pre>${lines.map((line, i) => `<span class="${cur?.line === i + 1 ? "current" : ""}"><i>${i + 1}</i>${line.replaceAll("<", "&lt;")}</span>`).join("")}</pre>
@@ -209,11 +280,11 @@ function frame() {
        ([n, v]) =>
          n +
          "　" +
-         (prev?.vars[n] ?? "unset") +
+         display(prev?.vars[n] ?? "unset") +
          " → " +
-         v +
+         display(v) +
          " (" +
-         (typeof v === "number" ? "int" : "bool") +
+         (Array.isArray(v) ? "list" : typeof v === "number" ? "int" : "bool") +
          ")",
      )
      .join("\n") || "No names yet"
@@ -240,6 +311,7 @@ function advance() {
   }
 }
 function exercise() {
+  if (s.k >= 6) return monitoringExercise(s.k, task);
   const transfer = task === 2,
     name = transfer ? "charge" : "temperature",
     k = transfer ? 5 : s.k;
@@ -295,15 +367,15 @@ function challenge() {
   return (
     heading(
       "Engineering Challenges",
-      "M1　 /　 " + lessons[s.k][0],
+      (s.k < 6 ? "M1　 /　 " : "M2　 /　 ") + lessons[s.k][0],
       go(1, "← Lesson"),
     ) +
     `<section><div class="actions">${["Repair", "Write independently", "Transfer to battery"].map((n, i) => btn(n, "task" + i, i === task ? "primary" : "")).join("")}</div>
- <h2>${prompt}</h2><p>The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.join(", ")}. ${task === 0 ? "Find and fix the broken line." : task === 2 ? "Low charge is unusual here. Review lesson 6 first." : "Start from a blank editor."}</p>
+ <h2>${prompt}</h2><p>The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.map(display).join(" · ")}. ${task === 0 ? "Find and fix the broken line." : task === 2 ? (s.k >= 6 ? "Use battery charge readings." : "Low charge is unusual here. Review lesson 6 first.") : "Start from a blank editor."}</p>
  <label>Your Python<textarea maxlength="600" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea></label>
  <div class="actions">${btn("Run Python ▶", "run", "primary") + btn("Cancel", "cancel") + btn("Restore starter", "restore")}</div>
  <code id="output" role="status">Ready · Live MicroPython on this device</code>
- <details><summary>Editor limits and debugging help</summary>Use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. Up to 12 lines. NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
+ <details><summary>Editor limits and debugging help</summary>Use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. For the list exercise, use two names separated by a comma inside brackets. Later exercises accept readings, readings[0], one for reading in readings: loop and count = count + 1. Up to 12 lines. NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
   );
 }
 function cancel() {
@@ -343,12 +415,15 @@ function run() {
   worker.onmessage = ({ data: { results, error } }) => {
     if (error)
       return finish(
-        error + "\nReview names, = for assignment, and spacing under if.",
+        error +
+          (error.includes("IndexError")
+            ? ""
+            : "\nReview names, = for assignment, and spacing under if."),
       );
     let diff = results.findIndex((r, i) => r !== expected[i]);
     const show = (v) => (v === null ? "(no output)" : JSON.stringify(v));
     let msg = cases
-      .map((n, i) => name + " = " + n + " → " + show(results[i]))
+      .map((n, i) => name + " = " + display(n) + " → " + show(results[i]))
       .join("\n");
     finish(
       msg +
@@ -356,13 +431,20 @@ function run() {
         (diff < 0
           ? "All four output checks passed."
           : "First difference at " +
-            cases[diff] +
+            display(cases[diff]) +
             ". Expected " +
             show(expected[diff]) +
             ". " +
-            (s.k < 2 && task !== 2
-              ? "Print the name holding the supplied value."
-              : "Check direction and whether equality counts. Try stepping through the boundary.")),
+            (s.k >= 6
+              ? [
+                  "Put first before second inside the brackets.",
+                  "Index zero selects the first entry.",
+                  "Print one item inside the loop.",
+                  "Check the tie, the direction and the indentation of print.",
+                ][s.k - 6]
+              : s.k < 2 && task !== 2
+                ? "Print the name holding the supplied value."
+                : "Check direction and whether equality counts. Try stepping through the boundary.")),
       diff < 0,
     );
   };
@@ -388,7 +470,7 @@ function progress() {
       go(5, "Export or import"),
     ) +
     `<section><h2>Python · ${count("Prediction") ? 3 : 0} / 7</h2>Highest observed prediction evidence. Example checks alone cannot verify independent implementation.
- <h2>AI engineering · ${count("Choice") ? 1 : 0} / 7</h2>Recognition of manual rules. ${go(6, "Review question")}
+ <h2>AI engineering · ${count("Choice") ? 1 : 0} / 7</h2>Recognition of manual rules or their limits. ${go(6, "Review question")}
  <p>${scale.map((n, i) => i + " " + n).join(" · ")}</p>
  <h3>Evidence log</h3>${kinds.map((k) => '<div class="row item">' + k + "<span>" + count(k) + " recorded · " + count(k, false) + " retries</span></div>").join("")}
  <p>Independent attempts describe the selected exercise. Help outside the app cannot be measured. Self-reports do not affect scores.</p>
@@ -406,7 +488,7 @@ function settings() {
 }
 function reference() {
   return (
-    heading("Reference Library", "M1　 /　 Illustrative examples") +
+    heading("Reference Library", "M1–M2　 /　 Illustrative examples") +
     `<section><h2>Read a rule</h2><pre>temperature = 95\nif temperature > 80:\n    print("Warning")</pre>
  <p>Line 1 gives a whole number (int) a name. A name can contain letters, digits and underscores but cannot begin with a digit. Names are case sensitive.</p>
  <p>Line 2 asks a question. One = assigns, two == compare. True and False are Boolean values. The colon starts a block.</p>
@@ -414,7 +496,7 @@ function reference() {
  ${Object.entries(words)
    .map(([o, w]) => '<div class="row item"><b>' + o + "</b>" + w + "</div>")
    .join("")}
- <h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
+ <h2>Follow a sequence</h2><pre>readings = [70, 95, 95]\ncount = 0\nfor reading in readings:\n    if reading > 80:\n        count = count + 1\nprint(count)</pre><p>Index 0 holds 70. Both 95s count, giving two warnings. The inner update runs only on a match. The last line runs once, even for an empty list. A count cannot tell us how many separate faults occurred.</p>${btn("Explore lists →", "monitor")}<h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
   );
 }
 function start() {
@@ -447,7 +529,6 @@ function render() {
   ][s.page]();
   if (s.page === 1) {
     frame();
-    record("Viewed");
   }
   if (s.page === 2) {
     let { key, broken } = exercise();
@@ -458,6 +539,7 @@ function render() {
 function navigate(page) {
   if (page === 2 && s.page === 1) task = 0;
   s.page = page;
+  if (page === 1) record("Viewed");
   render();
   main.focus();
   window.scrollTo(0, 0);
@@ -494,6 +576,20 @@ document.addEventListener("click", (e) => {
     if (innerWidth < 850) $(".inspect").scrollIntoView();
     return;
   }
+  if (a.startsWith("visit") || a === "observe" || a === "finish") {
+    stop();
+    const { steps } = trace(s.k, s);
+    const target = steps.findIndex((t, j) =>
+      a === "observe" ? j > pos && t.visit : t.index === Number(a.slice(5)),
+    );
+    pos = a === "finish" || target < 0 ? steps.length - 1 : target;
+    frame();
+    if (a.startsWith("visit"))
+      document
+        .querySelector('[data-act="' + a + '"]')
+        .focus({ preventScroll: true });
+    return;
+  }
   if (a.startsWith("task")) {
     task = +a.slice(4);
     render();
@@ -501,11 +597,24 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (a) {
+    case "monitor":
+      s.k = 6;
+      s.series = 0;
+      navigate(1);
+      break;
+    case "replay":
+      pos = -1;
+      play();
+      break;
     case "reset":
+      s.series = 0;
+      s.pick = 0;
       Object.assign(s, baseline());
       navigate(0);
       break;
     case "example":
+      s.series = 0;
+      s.pick = 0;
       Object.assign(s, baseline(), { seed: s.seed });
       outside = false;
       render();
@@ -513,6 +622,7 @@ document.addEventListener("click", (e) => {
     case "first":
     case "next":
       s.k = a === "first" ? 0 : s.k + 1;
+      if (s.k === 7 && s.series === 2) s.series = 0;
       outside = false;
       navigate(1);
       break;
@@ -543,6 +653,30 @@ document.addEventListener("click", (e) => {
     case "guess":
     case "true":
     case "false": {
+      if (s.k >= 6) {
+        const values = samples(s);
+        const expected =
+          s.k === 7
+            ? values[Math.min(s.pick ?? 0, values.length - 1)]
+            : s.k === 9
+              ? values.filter((v) => ops[s.op](v, s.limit)).length
+              : values.length;
+        const ok = $("#guess").valueAsNumber === expected;
+        record("Prediction", ok);
+        $("#feedback").textContent = ok
+          ? "Correct. Step through to verify."
+          : [
+              "Count each entry once. [3, 3] has two items.",
+              "Start at index 0. In [3, 7], index 1 gives 7.",
+              "Each visit prints once. [3, 3] makes two visits.",
+              "Mark each match once. Matching indexes: " +
+                (values
+                  .flatMap((v, i) => (ops[s.op](v, s.limit) ? [i] : []))
+                  .join(", ") || "none") +
+                ". Try Single first.",
+            ][s.k - 6];
+        break;
+      }
       const ok =
         a === "guess"
           ? $("#guess").valueAsNumber === s.value
@@ -557,6 +691,14 @@ document.addEventListener("click", (e) => {
             " Try 3 and 3 with the same test.";
       break;
     }
+    case "two":
+    case "uncertain":
+      record("Choice", a === "uncertain");
+      $("#reason").textContent =
+        a === "uncertain"
+          ? "Correct. We need independent evidence to verify a fault."
+          : "One manoeuvre could explain both readings. A warning alone does not confirm a fault.";
+      break;
     case "human":
     case "model":
       record("Choice", a === "human");
@@ -613,8 +755,16 @@ document.onchange = async ({ target: t }) => {
       choose(+t.value);
       $("#sensor").focus();
       break;
+    case "pick":
+    case "series":
+      s[t.id] = +t.value;
+      if (t.id === "series") s.pick = 0;
+      render();
+      $("#" + t.id).focus({ preventScroll: true });
+      break;
     case "lesson":
       s.k = +t.value;
+      if (s.k === 7 && s.series === 2) s.series = 0;
       outside = false;
       navigate(1);
       break;
@@ -640,7 +790,10 @@ document.onchange = async ({ target: t }) => {
       }
       s[t.id] = t.id === "op" ? t.value : +t.value;
       if (t.id === "seed") save();
-      else {
+      else if (s.page === 1 && s.k >= 6) {
+        render();
+        $("#" + t.id).focus({ preventScroll: true });
+      } else {
         $("#slider").value = s.value;
         update();
       }

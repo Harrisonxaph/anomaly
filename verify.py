@@ -15,8 +15,16 @@ cases = json.loads(
             """
 import {trace, historyFor, ops, baseline} from './model.js'
 import assert from 'node:assert/strict'
+import {monitoringTrace} from './monitoring.js'
 const samples=[]
 for(let i=0;i<8;i++){
+ for(const series of [0,1,2,3])
+ for(const op of Object.keys(ops))
+ for(const k of [6,7,8,9]){
+   if(k===7&&series===2)continue
+   for(const pick of k===7&&series!==1?[0,1,2,3,4]:[0])
+     samples.push(monitoringTrace(k,{...baseline(i),op,series,pick}))
+ }
  assert.deepEqual(historyFor(i,13),historyFor(i,13))
  assert.notDeepEqual(historyFor(i,13),historyFor(i,14))
  for(const op of Object.keys(ops))

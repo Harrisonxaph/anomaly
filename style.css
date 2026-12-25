@@ -583,3 +583,36 @@ textarea {
 #output {
   overflow-wrap: anywhere;
 }
+.tape {
+  display: flex;
+  gap: 5px;
+  align-items: stretch;
+  margin: 16px 0;
+}
+.tape > * {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  border: 1px solid var(--line);
+  background: #081424;
+  border-radius: 8px;
+  color: var(--muted);
+  font: 12px/1.5 system-ui;
+  display: block;
+  padding: 8px 0;
+}
+.tape b {
+  display: block;
+  color: white;
+  font-size: 21px;
+}
+.tape [aria-pressed="true"],
+.tape .active {
+  color: var(--cyan);
+  background: #153b4b;
+  border-color: var(--cyan);
+  box-shadow: inset 0 -4px var(--cyan);
+}
+#tape + p {
+  font-size: 14px;
+}

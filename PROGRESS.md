@@ -11,3 +11,13 @@ M0 foundations and M1 manual detection implemented. Six short lessons, eight sen
 Next gate is M2 continuous monitoring. Begin with one reading versus a list before introducing indexing, traversal, counters and replay.
 
 Final run passed 1,680 CPython traces and both browser suites at all seven requested widths.
+
+## M2 · Continuous monitoring
+
+Implemented four additional lessons and their practice tasks, sharing the station input, trace controls and local evidence system. Reading order and duplicate positions are explicit. The tally experiment changes the comparison without changing the sequence. Empty and singleton windows expose zero visits and a real indexing failure. The AI question distinguishes confirmed incidents from flagged readings.
+
+Review moved observation controls beside the worked example for smaller screens and changed the first exercise to require building a list. The indexing exercise tests a singleton first so the first failed case has a small explanation. No new runtime or external service. The mixed profile is an authored window with seeded endpoints. It does not model a physical process. Inspection restarts at the beginning on reload. The lesson, input settings, drafts and evidence persist.
+
+Recommended next gate is M3. Introduce a reusable detector with explicit parameters and arguments, then contrast returning a Boolean with printing a message.
+
+Verification passed 2,600 CPython traces and the Chromium and WebKit suites including M2 export and import. Reviewed counter screenshots at all seven target widths. No physical device or learner testing.
