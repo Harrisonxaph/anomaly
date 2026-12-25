@@ -27,3 +27,7 @@ Use the selected sensor's fictional centre c. Narrow alternates c−2 and c+2 tw
 Compute the historical mean when n > 0. Sum the squared differences from that mean. Divide by n to describe this population or n−1 to estimate variance under random sampling assumptions. Skip a nonpositive divisor. Taking the square root gives standard deviation. A singleton has zero population variance and no sample variance. A flat nonempty history with a valid divisor has zero spread. No Z-score or statistical verdict is produced unless spread is positive.
 
 Subtract the mean from the current reading, divide by standard deviation and compare the absolute score with a user-selected inclusive cutoff of 1, 2 or 3. The separate manual rule uses the Mission Control comparator. A two-sided warning need not agree with a one-sided rule. Neither outcome is a verified fault. No normality, independence, tail probability or measured detection accuracy is assumed.
+
+## M6 fixtures
+
+The alignment exercise uses four synthetic timestamps t1–t4 on one fictional clock. Engine temperature in °C is 72, 95, 76 and 74. The complete charge stream in percent is 62, 61, 59 and 58. The delayed stream starts at t2 with 61, 59 and 58. The zero example changes t2 to 0%. Fixtures are independent of the seeded station stream. They join on time keys and preserve engine order. Only battery can be missing. No fill or extrapolation is applied. Complete rows are selected for the feature matrix. Time remains a row identifier and any eventual event labels must come from a separate evaluation source.

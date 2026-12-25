@@ -47,3 +47,11 @@ Choose **Explore spread** for lessons 21–26. Work out signed and squared devia
 Try **Flat** or **One reading**. The lab explicitly skips undefined calculations. Under **Compare Python statistics and NumPy**, the recorded library results match the selected history and denominator. No scientific package download is required to use the site.
 
 [Desktop score inspector](evidence/spread-1440.jpg) · [Phone score inspector](evidence/spread-390.jpg)
+
+## M6 · Multiple sensors
+
+Choose **Explore multiple sensors** for lessons 27–32. Start with dictionary keys and look up a reading by timestamp and sensor. Use **Delayed with a zero** to compare t1, where the battery reading is missing, with t2, where it reads 0%. Step through the presence check, then build the feature row in temperature and charge order.
+
+In lesson 32, open **Compare plain Python with Pandas**. Copy the selected input rows to run the example in your own Python environment. Recorded Pandas results are built into the site. Practice runs locally in the built-in Python editor, including the transfer to solar generation and cabin oxygen.
+
+[Desktop feature lesson](evidence/multiple-1440.jpg) · [Phone feature lesson](evidence/multiple-390.jpg)
