@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (runtime === "isolation") {
+      await runIsolation(source, cases, lesson);
+      return;
+    }
     if (runtime === "clustering") {
       await runClustering(source, cases, lesson);
       return;
@@ -625,6 +629,61 @@ async function runClustering(source, cases, lesson) {
           (String(error).includes("ZeroDivision")
             ? " Check whether the historical range is positive before dividing."
             : ""),
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Scalar path arithmetic and one loop over the supplied short cut list.
+async function runIsolation(source, cases, lesson) {
+  const id =
+    "(?:reading|cut|left|count|total|trees|mean|reference|exponent|score|cutoff|warning|average)";
+  const atom =
+    "(?:-?" +
+    id +
+    "|-?[0-9]{1,3}(?:[.][0-9]{1,3})?|True|False|sum *[(] *lengths *[)]|len *[(] *(?:lengths|cuts) *[)]|round *[(] *score *, *3 *[)])";
+  const expr = atom + "(?: *(?:[+/-]|<=|>=|<|>|[*][*]) *" + atom + ")?";
+  const statement = new RegExp(
+    "^(?:" + id + " *= *" + expr + "|print *[(] *" + expr + " *[)]) *$",
+  );
+  let loop = false;
+  for (const [i, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (!loop && lesson === 51 && /^for +cut +in +cuts *: *$/.test(line)) {
+      loop = true;
+      continue;
+    }
+    if (!statement.test(loop && line.startsWith("    ") ? line.slice(4) : line))
+      throw Error(
+        "Line " +
+          (i + 1) +
+          ". Use the supplied names and the arithmetic or comparisons in this lesson.",
+      );
+  }
+  const fixtures = [
+    (v) => ({ reading: v[0], cut: v[1] }),
+    (v) => ({ cuts: v }),
+    (v) => ({ lengths: v }),
+    (v) => ({ mean: v[0], reference: v[1] }),
+    (v) => ({ score: v[0], cutoff: v[1] }),
+    (v) => ({ mean: v[0], reference: v[1], cutoff: v[2] }),
+  ];
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    for (const [key, value] of Object.entries(fixtures[lesson - 50](values)))
+      py.runPython(key + " = " + JSON.stringify(value));
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        String(error) + " Check the named line and the supplied values.",
       );
     }
     results.push(output.length ? output.join("\n") : null);

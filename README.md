@@ -79,3 +79,11 @@ Open **Clustering Laboratory** for lessons 46–50. Calculate a two-feature dist
 In **Read a DBSCAN result**, choose scaled coordinates, eps 0.125 and minimum 3. Point F is border and G is noise. Increase eps to 0.25 to see L join as a border. Compare the grouping procedure with the recorded scikit-learn labels, then use the offline editor to transfer the inclusive radius check to solar and battery.
 
 [Desktop clustering laboratory](evidence/clustering-1440.jpg) · [Phone clustering laboratory](evidence/clustering-390.jpg)
+
+## M10 · Isolation Forest
+
+Open **Isolation Laboratory** from Mission Control. Lessons 51–55 trace a split, count the chosen path, average three paths, explain the score direction and compare a seeded forest with simpler rules.
+
+In **Count the path**, use tree A and compare 90 °C with 71 °C. The former needs one split and the latter needs four. In the last lesson, compare all three detectors on validation, then lock the seed and historical tail before revealing later inspections. With seed 7 and a 25% tail, the forest and nearest model both catch both validation faults. The forest raises three false alarms and the nearest model raises one. The offline challenge transfers the score and strict warning comparison to cooling.
+
+[Desktop comparison](evidence/isolation-1440.jpg) · [Phone comparison](evidence/isolation-390.jpg) · [Partition diagram](evidence/isolation-path.jpg)

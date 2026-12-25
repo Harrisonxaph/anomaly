@@ -65,3 +65,9 @@ Verified 8,916 traces with CPython and checked six scikit-learn configurations a
 Lessons 46–50 build Euclidean distance, historical Min–Max scaling, radius membership, the core count and DBSCAN labels in sequence. The plot distinguishes core, border and noise by shape, with text coordinates and roles available. The offline transfer asks for an inclusive radius check using scaled solar and battery features. DBSCAN describes the fit batch and the lab makes no inference about verified faults.
 
 Verified 9,711 traces with CPython and checked all 18 fit settings against scikit-learn. Chromium and WebKit passed the focused clustering and offline checks at seven viewport widths. The later probe confirms training anchors remain fixed. Physical devices, assistive technology and learner outcomes remain open. M10 introduces isolation paths and comparison with simpler detection rules.
+
+## M10 — Isolation Forest
+
+Lessons 51–55 trace a threshold, count splits, average teaching paths, explain positive anomaly score direction and evaluate the seeded estimator. The visual partitions follow Step, Back and Play, with text descriptions and reduced-motion support. The validation period compares the forest with an identical-window fixed rule and nearest-distance detector. The final report preserves the chosen seed and tail. The cooling exercise checks use of an unrounded score and strict warning cutoff.
+
+Verified 9,783 CPython traces. Reconstructed 40 fitted scores from tree paths and checked eight paired report settings against Python calculations. Chromium and WebKit covered the lessons, responsive captures and offline editor. The recorded model does not execute live in the browser. Physical devices, assistive technology and learner outcomes remain open. M11 introduces reconstructions and small autoencoders.

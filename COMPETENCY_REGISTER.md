@@ -21,3 +21,5 @@ M7 records Boolean predictions, outcome classification, hand tallies, repair, in
 M8 records feature, distance, nearest score and cutoff predictions separately from repaired or independently verified Python. The robot vibration transfer tests absolute difference and the strict warning threshold with a new sensor and units. Revealing a recorded model result does not count as implementation evidence.
 
 M9 records numerical distance and scaling predictions, neighbourhood membership, core and noise predictions, verified Python repairs and independent cases. The solar and battery transfer checks squared gaps and the inclusive radius boundary. The noise interpretation choice records conceptual evidence only.
+
+M10 tracks split, path length, mean and score predictions separately from repair and verified original Python cases. Cooling transfer combines an unrounded score and strict cutoff comparison. Choosing a model configuration or revealing final metrics does not itself establish implementation competence.

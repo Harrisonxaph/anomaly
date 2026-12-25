@@ -55,3 +55,9 @@ Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_sklearn.py` with sci
 Run `python verify.py` for 9,711 CPython traces, with 795 new cases for every raw pair, three scaling probes and all selected points across 18 neighbourhood settings. Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_dbscan.py` with scikit-learn 1.8.0 to verify the historical scaler, later probe transforms, labels and core points.
 
 The browser suite verifies fixed historical anchors, raw/scaled neighbour changes, an exact radius tie, core count changes, noise and border classifications, the recorded comparison, keyboard entry, offline Python repair and transfer, and progress reload. Check the SVG and point table across seven viewport widths in both engines.
+
+## M10 coverage
+
+Run `python verify.py` for 9,783 CPython traces, including 72 new combinations covering illustrated trees, paths, average and score controls. Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_isolation.py` with scikit-learn 1.8.0 to reconstruct 40 recorded scores from fitted tree paths and verify eight chronological report configurations for all three detectors.
+
+The browser suite checks synchronized split rendering and rewind, reduced motion, predictions, offline repair and cooling transfer, seed controls, the final lock and reload, and seven viewport widths. Check the deployed site in a fresh browser context and repeat the transfer after going offline.
