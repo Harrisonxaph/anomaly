@@ -23,3 +23,11 @@ The verifier adds 720 function examples across eight sensors, five comparisons a
 The six templates add 1,680 CPython comparisons across all sensors, three profiles, seven test positions and each applicable width. The verifier checks printed decimals, Python float types, skipped calculations and an explicit seven-row hand table. It changes the candidate and checks that the earlier window is invariant. The cumulative total is 5,000 traces.
 
 Browser checks include an empty mean, zero spread, a short window, moving the test point, a changed candidate and the past-only recognition question. All six repair starters and independent solutions run offline in MicroPython. Test battery transfer, guard syntax, division by zero, unsupported imports and the version 1 evidence round trip. Review history screenshots across all seven widths.
+
+## M5 coverage
+
+Run `python verify.py` for 7,800 authored traces including 2,800 M5 examples covering eight sensors, five profiles, both relevant divisor conventions, signed gaps and threshold choices. Confirm that changing the candidate leaves all historical summaries unchanged.
+
+Run `python record_libraries.py` with NumPy installed (tested with 2.3.5). It checks 56 defined combinations against Python statistics and NumPy, verifies the unavailable combinations and compares recorded display text. After reviewing deliberate changes, regenerate with `python record_libraries.py --write`. The browser does not need NumPy installed.
+
+The Playwright suite checks recorded decimal formatting, sample variance, singleton and empty history, the flat-history guard, negative cutoff ties, disagreement with a manual rule, all repair starters and independent solutions, real division errors, guarded battery transfer and export/import. Screenshots cover the statistical warning view in both engines.
