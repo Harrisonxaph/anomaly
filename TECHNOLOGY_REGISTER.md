@@ -17,3 +17,5 @@ Teach the operation before the tool. Only the first four rows are used in M1. Th
 | PyTorch | Tensors and targets → loss, gradients and adjusted weights | Compare a reconstructed value to its input and change a weight to reduce error | Automatic differentiation for neural networks. Training cost and overfitting require controls. |
 
 M2 adds no package. A Python list stores ordered values, indexing retrieves a single position and a for loop binds each item in order. A counter uses repeated assignment to accumulate matches. These operations are the baseline for later work with numerical arrays.
+
+M3 uses plain Python functions. A call binds inputs to parameter names, executes a local body and passes a result back. A missing return gives None. GitHub Pages maps static project files to HTTPS responses and needs no application server. It cannot execute Python on the server. Browser-side practice continues to use local WebAssembly.
