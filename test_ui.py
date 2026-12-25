@@ -615,6 +615,90 @@ with sync_playwright() as p:
         evidence = json.loads(page.evaluate("localStorage.anomaly"))
         assert evidence["evalLocked"] == 80
         assert ["Verified cases", 38, True, 2] in evidence["events"]
+        click("go0")
+        page.focus('[data-act="learning"]')
+        page.keyboard.press("Enter")
+        assert "Choose a feature" in txt("h1")
+        solutions = [
+            'print([sample["temperature"]])',
+            "model = past[:]\nprint(model)",
+            "print(abs(reading - old))",
+            "print(min(distances))",
+            "ordered = sorted(gaps)\nprint(ordered[index])",
+            "print(score > cutoff)",
+        ]
+        for k, code in enumerate(solutions, 39):
+            page.select_option("#lesson", str(k))
+            if k == 39:
+                page.fill("#learnGuess", "63")
+                click("learnCheck")
+                assert "Correct" in txt("#feedback")
+            if k == 40:
+                for _ in range(3):
+                    click("step")
+                first = txt("#trace code:last-child")
+                page.select_option("#learnRow", "5")
+                for _ in range(3):
+                    click("step")
+                assert txt("#trace code:last-child") == first
+                page.select_option("#learnRow", "0")
+            if k == 41:
+                page.select_option("#learnPast", "1")
+                for _ in range(5):
+                    click("step")
+                assert txt("#trace code:last-child").split("›")[-1].strip() == "5"
+            if k == 43:
+                page.select_option("#learnPercent", "50")
+                page.fill("#learnGuess", "2")
+                click("learnCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#learnPercent", "25")
+                page.click("summary:has-text('recorded scikit-learn')")
+                assert "cutoff 3 °C" in txt("#learnRecorded")
+            if k == 44:
+                page.select_option("#learnRow", "5")
+                page.select_option("#learnGuess", "True")
+                click("learnCheck")
+                assert "Correct" in txt("#feedback")
+                assert page.locator(".learning-metrics").count() == 0
+                page.select_option("#learnProfile", "1")
+                page.select_option("#learnGuess", "False")
+                click("learnCheck")
+                assert "Correct" in txt("#feedback")
+                click("learnReveal")
+                assert "Nearest model" in txt(".learning-metrics")
+                click("learnFreeze")
+                assert "Fault" not in page.locator(".evaluation-table").last.inner_text()
+                click("learnFinalReveal")
+                assert "Fault" in page.locator(".evaluation-table").last.inner_text()
+                final_table = page.locator(".evaluation-table").last.inner_text()
+                page.select_option("#learnProfile", "0")
+                page.select_option("#learnPercent", "50")
+                assert page.locator(".evaluation-table").last.inner_text() == final_table
+                assert page.locator('[data-act="learnFreeze"]').count() == 0
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m8-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/learning-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            assert "First difference" in run(page.input_value("textarea"))
+            click("task1")
+            assert "passed" in run(code)
+            if k == 40:
+                assert "Copy the whole list" in run("model = past\nprint(model)")
+            if k == 44:
+                click("task2")
+                assert "passed" in run("distance = abs(vibration - old)\nprint(distance > cutoff)")
+                assert "Line 1" in run("import sklearn")
+            click("go1")
+        page.reload()
+        assert page.input_value("#learnPercent") == "50"
+        assert page.locator(".evaluation-table").last.inner_text() == final_table
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))
+        assert evidence["learnLocked"] == [1, 25]
+        assert ["Verified cases", 44, True, 2] in evidence["events"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:

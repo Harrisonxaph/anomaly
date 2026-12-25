@@ -43,3 +43,9 @@ The browser suite tests timestamp selection, absent keys, dictionary and None st
 Run `python verify.py` for 8,448 authored traces, including 576 M7 combinations across Boolean operations, thresholds, observations, selected outcomes and denominator cases. Verify the hand tallies for the 80 °C limit and ensure final prediction objects exclude inspection outcomes.
 
 The browser suite checks keyboard entry, false alarm and missed fault classification, correct hand tallies, precision and recall guards, live Python repair and independent work, offline cooling transfer, and the final report lock and reload. Chromium and WebKit exercise seven viewport widths. Review the screenshots, then check the live Pages deployment and offline practice using a fresh browser context.
+
+## M8 coverage
+
+Run `python verify.py` for 8,916 authored traces. The 468 new cases cover both training histories, all tail settings, every validation observation and every historical reference where applicable. Verify chronological boundaries, cutoff ties, an explicit historical distance table, feature-only prediction records and a score of zero for a contaminated reference match.
+
+Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_sklearn.py` with scikit-learn 1.8.0. It verifies six trained configurations and 72 holdout predictions against the plain detector, including both count tables for each period. The browser suite covers fit independence from validation input, the contamination control, the recorded comparison, lock and reveal, offline repair, independent implementation, vibration transfer and responsive screenshots. Use a fresh Chromium context to verify the Pages deployment and offline exercises.

@@ -21,7 +21,28 @@ import {historyWindow,statisticsTrace} from './statistics.js'
 import {distribution,spreadTrace} from './spread.js'
 import {sensorTrace,sensorRows} from './sensors.js'
 import {evaluationTrace,predictions,scoreRows,tally} from './evaluation.js'
+import {learningTrace,fitHistory,predictHistory,evaluateHistory} from './learning.js'
 const samples=[]
+for(const learnProfile of [0,1])
+for(const learnPercent of [0,25,50]) {
+ const model=fitHistory(learnProfile,learnPercent)
+ const earlier=predictHistory("validation",model)
+ const later=predictHistory("final",model)
+ assert.ok(earlier.every(row=>!("fault" in row)))
+ assert.equal(earlier.at(-1).time,14)
+ assert.equal(later[0].time,15)
+ for(const p of [earlier,later]) assert.ok(p.every(row=>row.learned===(row.score>model.cutoff)))
+ for(const learnRow of [0,1,2,3,4,5])
+ for(let k=39;k<=44;k++)
+ for(const learnPast of k===41?[0,1,2,3,4,5,6,7]:[0])
+   samples.push(learningTrace(k,{learnProfile,learnPercent,learnRow,learnPast}))
+}
+const hand = fitHistory(0,25)
+assert.deepEqual(hand.gaps,[2,2,1,1,1,3,4,5])
+assert.equal(hand.cutoff,3)
+assert.deepEqual(evaluateHistory("validation",predictHistory("validation",hand)).learned,{tp:1,fp:1,tn:3,fn:1})
+assert.equal(predictHistory("validation",fitHistory(1,25)).at(-1).score,0)
+
 assert.deepEqual(tally(scoreRows(predictions("tuning",80))),{tp:1,fp:2,tn:2,fn:1})
 assert.deepEqual(tally(scoreRows(predictions("final",80))),{tp:2,fp:1,tn:1,fn:2})
 assert.equal(predictions("tuning",80).at(-1).time,6)

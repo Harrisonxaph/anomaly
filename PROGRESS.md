@@ -53,3 +53,9 @@ Verified 7,872 CPython traces, three Pandas tables and matrices and 56 prior sta
 Lessons 33–39 teach and, or, not, outcome classification, hand tallying, precision and recall. Learners calculate the earlier scores, practise both undefined denominators, and lock a threshold before viewing the final-period outcomes. The later score is insulated from changes to the earlier experiment. The cooling transfer exercise tests missed-fault logic in local Python.
 
 The verifier checks 8,448 traces against CPython. The browser verification covers the usual seven widths with Chromium and WebKit. A narrow report table overflow was corrected by displaying the outcome with its inspection result. Physical devices, assistive technology and learner outcomes require separate checks. M8 introduces unsupervised fitting using historical features and separate evaluation.
+
+## M8 — Introduction to machine learning
+
+Lessons 40–45 teach how to select features, store historical examples, measure absolute distance, find the nearest example, choose a cutoff and predict before reading a label. Tuning uses six validation observations. Both history options and all three tails can be compared with the fixed 85 °C rule. The final report retains the frozen model configuration. The contaminated setup demonstrates why a matching spike can score zero. Plain Python exercises culminate in robot vibration transfer.
+
+Verified 8,916 traces with CPython and checked six scikit-learn configurations and 72 later predictions against the plain detector. Chromium and WebKit exercised the offline lessons and captured seven viewport widths. The physical device and screen reader checks remain open. M9 extends distance into multiple dimensions and introduces scaling and DBSCAN.
