@@ -17,8 +17,26 @@ import {trace, historyFor, ops, baseline} from './model.js'
 import assert from 'node:assert/strict'
 import {monitoringTrace} from './monitoring.js'
 import {functionTrace} from './functions.js'
+import {historyWindow,statisticsTrace} from './statistics.js'
 const samples=[]
+const table=['','','71.0','73.0','75.0','77.0','79.0']
+for(const [point,expected] of table.entries()){
+ const state={...baseline(),point,width:2}
+ assert.equal(statisticsTrace(18,state).steps.at(-1).output,expected)
+}
+
 for(let i=0;i<8;i++){
+ for(const profile of [0,1,2])
+ for(const point of [0,1,2,3,4,5,6])
+ for(const k of [14,15,16,17,18,19])
+ for(const width of k>=18?[2,3,4]:[2]){
+   const state={...baseline(i),point,profile,width}
+   const {past,recent}=historyWindow(state)
+   assert.equal(past.length,point)
+   assert.deepEqual(recent,past.slice(-width))
+   if(point===6)assert.deepEqual(historyWindow({...state,value:0}).recent,recent)
+   samples.push(statisticsTrace(k,state))
+ }
  for(const op of Object.keys(ops))
  for(const offset of [-1,0,1])
  for(const k of [10,11,12,13])
@@ -133,7 +151,11 @@ for case in cases:
     steps = case["steps"]
     assert [t[0] for t in reached[:-1]] == [s["line"] for s in steps], source
     for step, (_, variables, printed) in zip(steps, reached[1:], strict=True):
-        assert step["output"] == printed, source
+        assert step["output"] == printed, (source, step["output"], printed)
+        if "floats" in step:
+            assert step["floats"] == [
+                key for key, value in variables.items() if type(value) is float
+            ]
         assert step["vars"] == {
             k: str(v) if type(v) is bool else v for k, v in variables.items()
         }, source

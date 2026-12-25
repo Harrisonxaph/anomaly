@@ -17,3 +17,9 @@ After shutting down the server, test_ui.py also builds lists from named inputs, 
 ## M3 coverage
 
 The verifier adds 720 function examples across eight sensors, five comparisons and three positions relative to the boundary. It captures CPython call and return events, caller state, parameters, comparisons and printed text. The cumulative suite covers 3,320 traces. Browser tests now serve the project from /anomaly/ and run function practice offline, including missing calls, missing returns, changed thresholds, rejection of recursive syntax and battery transfer. Screenshots include both function calls and local state. Check that the public release serves functions.js and the matching service worker before reporting deployment.
+
+## M4 coverage
+
+The six templates add 1,680 CPython comparisons across all sensors, three profiles, seven test positions and each applicable width. The verifier checks printed decimals, Python float types, skipped calculations and an explicit seven-row hand table. It changes the candidate and checks that the earlier window is invariant. The cumulative total is 5,000 traces.
+
+Browser checks include an empty mean, zero spread, a short window, moving the test point, a changed candidate and the past-only recognition question. All six repair starters and independent solutions run offline in MicroPython. Test battery transfer, guard syntax, division by zero, unsupported imports and the version 1 evidence round trip. Review history screenshots across all seven widths.
