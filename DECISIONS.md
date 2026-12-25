@@ -21,3 +21,5 @@ Use plain Python built-ins and arithmetic after showing the underlying operation
 ## M5
 
 Use a small set of controlled histories to separate the effect of spread from the effect of location. Keep the statistical rule two-sided and inclusive. Use explicit missing results for empty history, insufficient sample size and undefined scores. Show the denominator and historical inputs next to each recorded comparison. Run scientific packages only during verification so NumPy remains optional for opening or installing the lab.
+
+M6 teaches exact timestamp joins on a shared clock with one missing sensor. Controlled, short streams let beginners audit every row and see how positional pairing fails. The initial feature matrix uses complete cases. Lessons explain both filtering bias and the need to keep verified outcomes away from feature inputs. Pandas runs at record generation time to preserve the offline app and restricted local editor.

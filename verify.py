@@ -19,7 +19,17 @@ import {monitoringTrace} from './monitoring.js'
 import {functionTrace} from './functions.js'
 import {historyWindow,statisticsTrace} from './statistics.js'
 import {distribution,spreadTrace} from './spread.js'
+import {sensorTrace,sensorRows} from './sensors.js'
 const samples=[]
+for(const telemetry of [0,1,2]) {
+ const rows = sensorRows(telemetry)
+ for(const [tick,row] of rows.entries()) {
+   assert.deepEqual(Object.keys(row), ['tick','temperature','charge'])
+   if(telemetry>0 && tick===0) assert.equal(row.charge,null)
+   if(telemetry===2 && tick===1) assert.equal(row.charge,0)
+   for(let k=26;k<32;k++) samples.push(sensorTrace(k,{telemetry,tick}))
+ }
+}
 const table=['','','71.0','73.0','75.0','77.0','79.0']
 for(const [point,expected] of table.entries()){
  const state={...baseline(),point,width:2}
@@ -135,7 +145,7 @@ def check_calls(case):
         )
         if expected["condition"]:
             expr, result = expected["condition"].split(" → ")
-            assert str(eval(expr)) == result
+            assert str(eval(expr, env)) == result
 
 
 for case in cases:
@@ -177,5 +187,5 @@ for case in cases:
         }, source
         if step["condition"]:
             expr, result = step["condition"].split(" → ")
-            assert str(eval(expr)) == result
+            assert str(eval(expr, env)) == result
 print(len(cases), "reference traces match CPython")

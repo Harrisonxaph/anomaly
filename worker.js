@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (lesson >= 26) {
+      await runSensors(source, cases, lesson);
+      return;
+    }
     if (lesson >= 20) {
       await runSpread(source, cases, lesson);
       return;
@@ -306,6 +310,87 @@ async function runSpread(source, cases, lesson) {
           (String(error).includes("ZeroDivision")
             ? " Check if sd > 0 before dividing."
             : ""),
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Validate a bounded expression grammar before executing it in MicroPython.
+// Only the dictionary get method is exposed, on the supplied battery fixture.
+async function runSensors(source, cases, lesson) {
+  const name =
+    "(?:readings|station|battery|tick|heat|level|features|temperature|charge|value|row|solar|oxygen)";
+  const key = "[\"'](?:temperature|charge|solar|oxygen|t[1-4]|missing)[\"']";
+  const choice = "(?:tick|" + key + ")";
+  const lookup = name + "(?: *\\[ *" + choice + " *\\]){0,2}";
+  const atom =
+    "(?:" +
+    lookup +
+    "|None|[0-9]{1,3}|battery *[.]get *[(] *" +
+    choice +
+    " *[)])";
+  const pair = atom + " *, *" + atom;
+  const dictionary =
+    "{ *" + key + " *: *" + atom + " *, *" + key + " *: *" + atom + " *}";
+  const expression =
+    "(?:" + atom + "|\\[ *" + pair + " *\\]|" + dictionary + ")";
+  const statement = new RegExp(
+    "^(?:" +
+      name +
+      " *= *" +
+      expression +
+      "|print *[(] *" +
+      expression +
+      "(?: *, *" +
+      expression +
+      ")? *[)]) *$",
+  );
+  const guard = new RegExp("^if +" + lookup + " +is +not +None *: *$");
+  let guarded = false;
+  for (const [i, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (guard.test(line)) {
+      guarded = true;
+      continue;
+    }
+    if (!line.startsWith(" ")) guarded = false;
+    if (
+      !statement.test(guarded && line.startsWith("    ") ? line.slice(4) : line)
+    )
+      throw Error(
+        "Line " +
+          (i + 1) +
+          ". Use the supplied names, quoted keys, print or an if check for None. See editor help.",
+      );
+  }
+  // All fixtures have text keys, ints, and nulls. JSON strings also form
+  // Python literals here. The missing-value token needs Python spelling.
+  const literal = (value) => JSON.stringify(value).replace(/\bnull\b/g, "None");
+  const results = [];
+  for (const input of cases) {
+    const bindings =
+      lesson === 26
+        ? { heat: input[0], level: input[1] }
+        : lesson === 28 || lesson === 29
+          ? input
+          : { readings: input };
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    for (const [key, value] of Object.entries(bindings))
+      py.runPython(key + " = " + literal(value));
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        String(error) +
+          (String(error).includes("KeyError")
+            ? " Check the spelling or use battery.get(tick) for a missing timestamp."
+            : " Check the named line and the indentation."),
       );
     }
     results.push(output.length ? output.join("\n") : null);
