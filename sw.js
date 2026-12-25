@@ -1,4 +1,4 @@
-const cache = "anomaly-m3-v1";
+const cache = "anomaly-m4-v1";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -13,6 +13,7 @@ self.oninstall = (e) =>
             "model.js",
             "monitoring.js",
             "functions.js",
+            "statistics.js",
             "station.webp",
             "orbit.svg",
             "manifest.json",

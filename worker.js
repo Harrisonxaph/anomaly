@@ -11,10 +11,16 @@ const allowed = new RegExp(
     expression +
     '|"[A-Za-z ]{0,40}") *\\)) *$',
 );
-onmessage = async ({ data: { source, cases, name, required, lesson } }) => {
+onmessage = async ({
+  data: { source, cases, name, required, lesson, current },
+}) => {
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (lesson >= 14) {
+      await runStatistics(source, cases, current);
+      return;
+    }
     if (lesson >= 10) {
       await runFunction(source, lesson, cases);
       return;
@@ -162,6 +168,74 @@ async function runFunction(source, lesson, cases) {
         );
       results.push(result ? "True" : "False");
     } else results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Numeric expressions over a four-element fixture. No user-defined calls,
+// mutation, attribute lookups or arbitrary iteration.
+async function runStatistics(source, cases, current) {
+  const name = "(?:total|count|mean|low|high|spread|gap|reading|current)";
+  const list = "(?:past|window)";
+  const atom =
+    "(?:" + name + "|[0-9]{1,3}|(?:min|max|sum|len) *[(] *" + list + " *[)])";
+  const expr = atom + "(?: *[+/-] *" + atom + ")?";
+  const statement = new RegExp(
+    "^(?:" +
+      name +
+      " *= *" +
+      expr +
+      "|print *[(] *" +
+      expr +
+      "(?: *, *" +
+      expr +
+      ")? *[)]|window *= *past\\[[0-4]:[0-4]\\]) *$",
+  );
+  let loop = false,
+    inside = false;
+  for (const [i, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (!loop && /^for +reading +in +past *: *$/.test(line)) {
+      loop = inside = true;
+      continue;
+    }
+    if (/^if +count *>= *[1-4] *: *$/.test(line)) {
+      inside = true;
+      continue;
+    }
+    if (!line.startsWith(" ")) inside = false;
+    if (
+      !statement.test(inside && line.startsWith("    ") ? line.slice(4) : line)
+    )
+      throw Error(
+        "Line " +
+          (i + 1) +
+          ". Use the names from the example, one arithmetic operation per line and four spaces inside a block. Check editor help.",
+      );
+  }
+  const results = [];
+  for (const past of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (t) => output.push(t),
+    });
+    py.runPython("past = " + JSON.stringify(past));
+    py.globals.set("current", current);
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        "For past = [" +
+          past.join(", ") +
+          "], " +
+          String(error) +
+          (String(error).includes("ZeroDivision")
+            ? " Count the entries before dividing."
+            : " Check the first line named in the error."),
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
   }
   postMessage({ results });
 }

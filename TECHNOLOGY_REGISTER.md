@@ -19,3 +19,5 @@ Teach the operation before the tool. Only the first four rows are used in M1. Th
 M2 adds no package. A Python list stores ordered values, indexing retrieves a single position and a for loop binds each item in order. A counter uses repeated assignment to accumulate matches. These operations are the baseline for later work with numerical arrays.
 
 M3 uses plain Python functions. A call binds inputs to parameter names, executes a local body and passes a result back. A missing return gives None. GitHub Pages maps static project files to HTTPS responses and needs no application server. It cannot execute Python on the server. Browser-side practice continues to use local WebAssembly.
+
+M4 needs no numerical package. For a list of earlier numbers, sum accumulates a total like a counter adding each value. len counts items. min and max retain the lowest and highest values encountered. Built-ins shorten the loop but still require meaningful inputs. A slice copies part of a list. Moving that slice repeatedly is easy to inspect here but costly for large streams. Division produces a float, which cannot represent every fractional answer exactly.

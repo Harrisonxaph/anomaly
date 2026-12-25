@@ -267,6 +267,98 @@ with sync_playwright() as p:
         page.reload()
         assert page.input_value("textarea") == detector.replace(">", "<")
         click("go1")
+        click("go0")
+        click("reset")
+        click("history")
+        assert page.input_value("#lesson") == "14"
+        answers = [
+            "total = 0\nfor reading in past:\n    total = total + reading\nprint(total)",
+            "total = sum(past)\ncount = len(past)\nprint(total / count)",
+            "low = min(past)\nhigh = max(past)\nprint(low, high)",
+            "print(max(past) - min(past))",
+            "window = past[2:4]\nprint(sum(window) / len(window))",
+            "window = past[2:4]\nmean = sum(window) / len(window)\nprint(current - mean)",
+        ]
+        for k, code in enumerate(answers, 14):
+            page.select_option("#lesson", str(k))
+            if k == 15:
+                click("point0")
+                click("zero")
+                assert "false test" in txt("#feedback")
+                click("nothing")
+                assert "Correct" in txt("#feedback")
+                click("point2")
+                for _ in range(6):
+                    click("step")
+                assert "71.0" in txt("#trace code:last-child")
+            if k == 17:
+                page.select_option("#profile", "2")
+                page.fill("#guess", "0")
+                click("statGuess")
+                assert "Correct" in txt("#feedback")
+                click("historyReset")
+            if k == 18:
+                click("point2")
+                page.select_option("#width", "3")
+                click("nothing")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#width", "2")
+                click("point3")
+                page.fill("#guess", "73")
+                click("statGuess")
+                assert "Correct" in txt("#feedback")
+                click("historyReset")
+            if k == 19:
+                page.fill("#value", "90")
+                page.keyboard.press("Tab")
+                for _ in range(8):
+                    click("step")
+                assert "11.0" in txt("#trace code:last-child")
+                assert "79.0 (float)" in txt("#trace")
+                click("includeTest")
+                assert "Remove" in txt("#reason")
+                click("pastOnly")
+                assert "Correct" in txt("#reason")
+                page.locator(".historyPanel summary").click()
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate(
+                        "document.documentElement.scrollWidth<=innerWidth"
+                    )
+                    page.screenshot(path=f"/tmp/m4-{engine}{width}.png", full_page=True)
+                    if width in (390, 1440) and engine == "chromium":
+                        page.screenshot(
+                            path=f"evidence/history-{width}.jpg", full_page=True
+                        )
+            page.locator(".strip [data-act=go2]").click()
+            assert "First difference" in run(page.input_value("textarea"))
+            click("task1")
+            assert "passed" in run(code)
+            if k == 15:
+                assert "passed" in run(
+                    "count = len(past)\nif count >= 1:\n    print(sum(past) / count)"
+                )
+                assert "ZeroDivision" in run("print(sum(past) / 0)")
+            if k == 19:
+                click("task2")
+                assert "passed" in run(code)
+                assert "Line 1" in run("import os")
+            click("go1")
+        page.reload()
+        assert page.input_value("#lesson") == "19"
+        assert page.input_value("#value") == "90"
+        page.click("#settings")
+        with page.expect_download() as download:
+            click("export")
+        data = json.loads(download.value.path().read_text())
+        assert ["Verified cases", 19, True, 2] in data["events"]
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.click("#settings")
+        page.set_input_files("#file", download.value.path())
+        page.wait_for_function("JSON.parse(localStorage.anomaly).k===19")
+        assert json.loads(page.evaluate("localStorage.anomaly")) == data
+        click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
             page.set_viewport_size({"width": width, "height": 850})

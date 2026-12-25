@@ -23,3 +23,9 @@ functions.js supplies four authored lesson traces. Each call records definition,
 The M3 worker permits the requested signature, a single print or return expression and a separate show() call in lesson 11. Its harness supplies numeric arguments in later exercises. It inspects the actual Boolean returned by MicroPython and independently captures print output. No calls within expressions, recursion, new libraries or increased resource limits.
 
 Pages serves a static release at /anomaly/ with relative URLs. The service worker caches the subdirectory shell and local interpreter assets. Each release preserves the complete public source tree, documentation, tests and screenshots. The publishing commit has the previous gh-pages tip as its only parent. The release helper stops if tracked published files would be deleted. Keep offline assets in sw.js aligned with new modules.
+
+## M4 history windows
+
+statistics.js builds deterministic sequences, historical slices, six authored Python templates, predictions and test cases. The current selector is a zero-based offset internally. The interface numbers observations starting at one. The renderer shows the Python type of division results even for whole-valued floats. The manual table slices the series independently at each test position. The service worker precaches the module for offline use.
+
+The worker admits bounded numeric expressions, sum, len, min, max, a single loop over four integers, a count guard, simple list slices and print. It checks the supported grammar before executing the submitted text in a fresh MicroPython instance. Only the supplied data and the current reading are injected. The existing cancellation and resource limits apply. No new dependencies or external code submission.
