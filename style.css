@@ -894,3 +894,51 @@ textarea {
   stroke: #f7faff;
   stroke-width: 1.5px;
 }
+
+.iso-figure {
+  margin: 1rem 0;
+}
+.iso-figure svg {
+  display: block;
+  width: 100%;
+  font:
+    11px system-ui,
+    sans-serif;
+  fill: #c1cfe1;
+}
+.iso-region {
+  fill: #183853;
+  stroke: #6aafbb;
+}
+.iso-previous {
+  fill: #101a2a;
+  stroke: #465979;
+}
+.iso-sample {
+  fill: #9de5e7;
+}
+.iso-cut {
+  stroke: #c1cfe1;
+  stroke-dasharray: 3 3;
+}
+.iso-target {
+  stroke: #ffca72;
+  stroke-width: 1.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .iso-latest {
+    animation: iso-cut-appear 220ms ease-out;
+  }
+}
+@keyframes iso-cut-appear {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.iso-baselines {
+  width: 24%;
+}

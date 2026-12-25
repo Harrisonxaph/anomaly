@@ -797,6 +797,85 @@ with sync_playwright() as p:
         assert "Noise" in txt("#clusterSelected")
         evidence = json.loads(page.evaluate("localStorage.anomaly"))
         assert ["Verified cases", 49, True, 2] in evidence["events"]
+        click("go0")
+        page.focus('[data-act="isolation"]')
+        page.keyboard.press("Enter")
+        assert "Split a group" in txt("h1")
+        solutions = [
+            "print(reading <= cut)",
+            "count = 0\nfor cut in cuts:\n    count = count + 1\nprint(count)",
+            "total = sum(lengths)\ntrees = len(lengths)\nprint(total / trees)",
+            "exponent = -mean / reference\nscore = 2 ** exponent\nprint(round(score, 3))",
+            "print(score > cutoff)",
+        ]
+        for k, code in enumerate(solutions, 50):
+            page.select_option("#lesson", str(k))
+            if k == 50:
+                for _ in range(3):
+                    click("step")
+                assert "Right of 82" in txt("#isolation-status")
+                assert "90 °C" in txt("#isolation-status")
+                assert page.eval_on_selector(".iso-latest", "e => getComputedStyle(e).animationName") == "none"
+                click("back")
+                assert "0 splits" in txt("#isolation-status")
+            if k == 51:
+                page.select_option("#isoPoint", "1")
+                page.fill("#isoGuess", "4")
+                click("isoCheck")
+                assert "Correct" in txt("#feedback")
+                for _ in range(12):
+                    click("step")
+                assert "4 splits" in txt("#isolation-status")
+                assert "71 °C" in txt("#isolation-status")
+                page.set_viewport_size({"width": 1440, "height": 950})
+                if engine == "chromium":
+                    page.screenshot(path="evidence/isolation-path.jpg", full_page=True)
+                page.select_option("#isoPoint", "0")
+            if k == 52:
+                page.fill("#isoGuess", "2")
+                click("isoCheck")
+                assert "Correct" in txt("#feedback")
+            if k == 53:
+                page.fill("#isoGuess", "0.707")
+                click("isoCheck")
+                assert "Correct" in txt("#feedback")
+            if k == 54:
+                page.select_option("#isoRow", "5")
+                score = txt("#isoMeasured")
+                page.select_option("#isoSeed", "1")
+                assert txt("#isoMeasured") != score
+                click("isoReveal")
+                click("isoFreeze")
+                assert "Fault" not in page.locator(".evaluation-table").last.inner_text()
+                click("isoFinalReveal")
+                assert "Fault" in page.locator(".evaluation-table").last.inner_text()
+                final = page.locator(".evaluation-table").last.inner_text()
+                page.select_option("#isoSeed", "0")
+                page.select_option("#isoTail", "50")
+                assert page.locator(".evaluation-table").last.inner_text() == final
+                assert "Locked seed 19" in txt("#iso-locked")
+                assert page.get_by_role("heading", name="Nearest model", exact=True).count() == 2
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m10-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/isolation-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            assert "First difference" in run(page.input_value("textarea"))
+            click("task1")
+            assert "passed" in run(code)
+            if k == 54:
+                click("task2")
+                assert "passed" in run("exponent = -mean / reference\nscore = 2 ** exponent\nprint(score > cutoff)")
+                assert "Line 1" in run("import sklearn")
+            click("go1")
+        page.reload()
+        assert page.input_value("#isoTail") == "50"
+        assert page.locator(".evaluation-table").last.inner_text() == final
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))
+        assert evidence["isoLocked"] == [1, 25]
+        assert ["Verified cases", 54, True, 2] in evidence["events"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:

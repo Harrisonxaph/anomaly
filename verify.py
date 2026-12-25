@@ -23,7 +23,25 @@ import {sensorTrace,sensorRows} from './sensors.js'
 import {evaluationTrace,predictions,scoreRows,tally} from './evaluation.js'
 import {learningTrace,fitHistory,predictHistory,evaluateHistory} from './learning.js'
 import {cluster,clusteringTrace,minimums,points,trainingRange} from './clustering.js'
+import {partitionPath,isolationTrace,forestReport,tails} from './isolation.js'
+import {isolationRecords} from './isolation-records.js'
 const samples=[]
+assert.deepEqual(partitionPath(90,0),[{cut:82,left:false,members:[90]}])
+assert.equal(partitionPath(71,0).length,4)
+for(const isoPoint of [0,1,2,3])
+for(const isoTree of [0,1,2])
+for(const k of [50,51,52,53])
+ samples.push(isolationTrace(k,{isoPoint,isoTree},isolationRecords))
+for(const isoSeed of [0,1])
+for(const isoTail of tails)
+for(const isoRow of [0,1,2,3,4,5]){
+ const record=isolationRecords[isoSeed]
+ assert.equal(forestReport("validation",record,isoTail,false).rows.at(-1).time,14)
+ assert.equal(forestReport("final",record,isoTail,false).rows[0].time,15)
+ assert.ok(forestReport("final",record,isoTail,false).rows.every(r=>!("fault" in r)))
+ samples.push(isolationTrace(54,{isoSeed,isoTail,isoRow},isolationRecords))
+}
+
 const handCluster=cluster(1,0,3)
 assert.deepEqual(handCluster.neighbourhoods[2],[1,2,4,5])
 assert.equal(handCluster.roles[5],"Border")
