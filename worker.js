@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (runtime === "change") {
+      await runChange(source, cases, lesson);
+      return;
+    }
     if (runtime === "reconstruction") {
       await runReconstruction(source, cases, lesson);
       return;
@@ -765,6 +769,88 @@ async function runReconstruction(source, cases, lesson) {
     } catch (error) {
       throw Error(
         String(error) + " Check the named line and the supplied values.",
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// A small Python subset for chronological means and quality guards.
+async function runChange(source, cases, lesson) {
+  const id =
+    "(?:times|readings|index|past|count|baseline|reading|valid|fixed_gap|rolling_gap|cutoff|warning|fault|current|gap)";
+  const atom =
+    "(?:" +
+    id +
+    "|[0-9]{1,3}|None|True|False|(?:times|readings) *\\[ *(?:index|0) *\\]|(?:len|sum) *[(] *past *[)]|abs *[(] *current *- *baseline *[)])";
+  const expression =
+    "(?:" +
+    atom +
+    "(?: *(?:[+/-]|>=|>) *" +
+    atom +
+    ")?|fault +and +not +warning)";
+  const statement = new RegExp(
+    "^(?:" +
+      id +
+      " *= *" +
+      expression +
+      "|print *[(] *" +
+      expression +
+      "(?: *, *" +
+      expression +
+      ")? *[)]) *$",
+  );
+  const guard =
+    /^if +(?:count *> *0|len *[(] *past *[)] *> *0|reading +is +not +None(?: +and +valid)?|warning +is +not +None) *: *$/;
+  let guarded = false;
+  for (const [index, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (guard.test(line)) {
+      guarded = true;
+      continue;
+    }
+    if (!line.startsWith(" ")) guarded = false;
+    if (
+      !statement.test(guarded && line.startsWith("    ") ? line.slice(4) : line)
+    )
+      throw Error(
+        "Line " +
+          (index + 1) +
+          ". Use the supplied names and the indexing, mean or quality check from this lesson.",
+      );
+  }
+  const fixtures = [
+    (v) => ({ times: v[0], readings: v[1], index: v[2] }),
+    (v) => ({ past: v }),
+    (v) => ({ past: v }),
+    (v) => ({ reading: v[0], valid: v[1] }),
+    (v) => ({ fixed_gap: v[0], rolling_gap: v[1], cutoff: v[2] }),
+    (v) => ({ warning: v[0], fault: v[1] }),
+    (v) => ({ current: v[0], past: v[1], cutoff: v[2] }),
+  ];
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    for (const [key, value] of Object.entries(fixtures[lesson - 61](values))) {
+      const literal = JSON.stringify(value).replace(
+        /\b(null|true|false)\b/g,
+        (token) => ({ null: "None", true: "True", false: "False" })[token],
+      );
+      py.runPython(key + " = " + literal);
+    }
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        String(error) +
+          (String(error).includes("ZeroDivision")
+            ? " Count valid earlier readings before dividing."
+            : " Check the supplied names and block indentation."),
       );
     }
     results.push(output.length ? output.join("\n") : null);

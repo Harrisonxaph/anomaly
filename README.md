@@ -95,3 +95,13 @@ Open **Autoencoder Laboratory** from Mission Control. Lessons 56–61 teach inpu
 In **Evaluate reconstruction warnings**, choose t13 at 84 °C and 7 mm/s. At the middle cutoff its tiny reconstruction error produces no warning, even though the inspection records a fault and the fixed temperature rule flags it. Compare the validation results and then lock the cutoff for the final period. The solar and charge transfer exercise runs offline in plain Python.
 
 [Desktop evaluation](evidence/autoencoder-1440.jpg) · [Phone evaluation](evidence/autoencoder-390.jpg) · [Training loss](evidence/autoencoder-loss.jpg)
+
+## M12 · Changing behaviour
+
+Open **Change Laboratory**. Lessons 62–67 use one fictional engine timeline to teach time order, fixed and rolling means, quality checks, warning comparisons and drift. Replay the earlier period, select a timestamp, step forward or skip to an event. The nine scenarios include the reference cycle and separate switches for seasonality, seeded jitter, gradual deterioration, spikes, missing samples, rejected values, distribution shift and concept drift.
+
+For a short experiment, choose **Gradual deterioration** with a three-slot window and a 6 °C cutoff. Jump to t14. The frozen mean is 72 °C and the current reading is 79 °C. The fixed method warns and the rolling method stays quiet. Try **Missing samples** at t16 with the same window to see why the rolling detector cannot score.
+
+In the last lesson, select **Concept drift**. Compare t9 at 70 °C with t17 at the same temperature after locking a setup and revealing the final inspections. The outcome changes while the input stays the same. Read coverage alongside precision and recall. The independent transfer uses valid earlier solar readings.
+
+[Desktop drift report](evidence/change-1440.jpg) · [Phone drift report](evidence/change-390.jpg) · [Baseline comparison](evidence/change-baselines.jpg)
