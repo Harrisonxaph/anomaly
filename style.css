@@ -690,3 +690,49 @@ textarea {
 .series .adding b::before {
   content: "+";
 }
+.scaleBox {
+  padding: 16px;
+  background: #081523;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.zTrack {
+  margin: 26px 6px 9px;
+  position: relative;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(
+    to right,
+    #ffbf61 calc(50% - var(--band)),
+    #37b7c5 calc(50% - var(--band)) calc(50% + var(--band)),
+    #ffbf61 calc(50% + var(--band))
+  );
+}
+.zTrack:after {
+  content: "";
+  position: absolute;
+  left: var(--at);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 5px;
+  height: 24px;
+  background: white;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #132537;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  font: 13px monospace;
+  color: var(--muted);
+}
+.scaleBox p {
+  margin: 12px 0 0;
+}
+#libraries code,
+#libraries pre {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -17,3 +17,7 @@ Teach functions with ordinary Python. Render separate entry, return and caller r
 ## M4
 
 Use plain Python built-ins and arithmetic after showing the underlying operation by hand. Choose full windows only so means across positions have equal sample counts. Skip unavailable results explicitly. Keep the held-out reading independent of all historical summaries. Teach the pitfalls of including it in the baseline with a separate numerical example.
+
+## M5
+
+Use a small set of controlled histories to separate the effect of spread from the effect of location. Keep the statistical rule two-sided and inclusive. Use explicit missing results for empty history, insufficient sample size and undefined scores. Show the denominator and historical inputs next to each recorded comparison. Run scientific packages only during verification so NumPy remains optional for opening or installing the lab.

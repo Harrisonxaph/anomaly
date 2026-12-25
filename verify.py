@@ -18,6 +18,7 @@ import assert from 'node:assert/strict'
 import {monitoringTrace} from './monitoring.js'
 import {functionTrace} from './functions.js'
 import {historyWindow,statisticsTrace} from './statistics.js'
+import {distribution,spreadTrace} from './spread.js'
 const samples=[]
 const table=['','','71.0','73.0','75.0','77.0','79.0']
 for(const [point,expected] of table.entries()){
@@ -26,6 +27,21 @@ for(const [point,expected] of table.entries()){
 }
 
 for(let i=0;i<8;i++){
+ for(const pattern of [0,1,2,3,4])
+ for(const k of [20,21,22,23,24,25])
+ for(const ddof of k>=22?[0,1]:[0])
+ for(const cutoff of k===25?[1,2,3]:[2]){
+   for(const offset of [-4,-3,0,3,4]){
+     const initial={i,pattern,ddof,k,cutoff,value:0}
+     const ref=distribution(initial)
+     const state={...initial,value:(ref.mean??72)+offset}
+     const d=distribution(state)
+     assert.deepEqual([d.mean,d.variance,d.sd],[ref.mean,ref.variance,ref.sd])
+     const test=spreadTrace(k,state)
+     if(k===25)assert.equal(test.steps.at(-1).output,d.sd>0?(Math.abs(offset/d.sd)>=cutoff?'True':'False'):'')
+     samples.push(test)
+   }
+ }
  for(const profile of [0,1,2])
  for(const point of [0,1,2,3,4,5,6])
  for(const k of [14,15,16,17,18,19])

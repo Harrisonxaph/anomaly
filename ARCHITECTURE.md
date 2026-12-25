@@ -29,3 +29,11 @@ Pages serves a static release at /anomaly/ with relative URLs. The service worke
 statistics.js builds deterministic sequences, historical slices, six authored Python templates, predictions and test cases. The current selector is a zero-based offset internally. The interface numbers observations starting at one. The renderer shows the Python type of division results even for whole-valued floats. The manual table slices the series independently at each test position. The service worker precaches the module for offline use.
 
 The worker admits bounded numeric expressions, sum, len, min, max, a single loop over four integers, a count guard, simple list slices and print. It checks the supported grammar before executing the submitted text in a fresh MicroPython instance. Only the supplied data and the current reading are injected. The existing cancellation and resource limits apply. No new dependencies or external code submission.
+
+## M5 statistical detection
+
+spread.js constructs historical populations and the held-out score. The lesson inspector traces a one-pass tally over previously centred observations and shows the input variance explicitly in later templates. The scale uses full precision for decisions and caps only the marker position at ±3. A prediction or completing the trace opens the scale. Values and verdicts remain readable as text.
+
+record_libraries.py uses CPython statistics and NumPy to check the historical data produced by the app. library-records.js contains recorded text keyed by sensor, profile and denominator correction. Records use strings to retain decimal distinctions such as 2.0. The app skips unavailable combinations. Neither library is emulated or downloaded in the browser.
+
+The restricted M5 MicroPython editor receives scalar inputs only. It allows numeric assignments, a single arithmetic or comparison operation per expression, abs, square root by a fixed exponent, a positive-spread guard and print. No imports, attributes, loops, recursion or arbitrary exponents. The existing worker timeout, input and heap limits still apply.
