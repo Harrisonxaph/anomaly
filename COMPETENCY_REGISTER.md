@@ -19,3 +19,5 @@ M6 adds dictionary construction, key lookup, nested lookup, alignment, missing-v
 M7 records Boolean predictions, outcome classification, hand tallies, repair, independently verified case outputs and cooling transfer separately. A learner who passes a finite fixture check has evidence on those cases. The final evaluation report describes the fictional rule and does not award competency by itself.
 
 M8 records feature, distance, nearest score and cutoff predictions separately from repaired or independently verified Python. The robot vibration transfer tests absolute difference and the strict warning threshold with a new sensor and units. Revealing a recorded model result does not count as implementation evidence.
+
+M9 records numerical distance and scaling predictions, neighbourhood membership, core and noise predictions, verified Python repairs and independent cases. The solar and battery transfer checks squared gaps and the inclusive radius boundary. The noise interpretation choice records conceptual evidence only.

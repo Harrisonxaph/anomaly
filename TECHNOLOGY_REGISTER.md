@@ -31,3 +31,9 @@ Pandas is a Python table library. It receives dictionaries of labelled readings 
 ## scikit-learn · M8
 
 scikit-learn supplies estimators with a consistent fit and query interface. NearestNeighbors accepts numeric feature rows and stores enough information to search them. kneighbors returns distances and row positions. An ordinary Python list and a minimum of absolute differences give the equivalent one-feature result. The built-in query with no explicit features excludes each training observation itself. The laboratory measures distances, chooses an empirical cutoff separately and compares the binary decision with withheld inspections. This method is easy to inspect in one dimension and can be sensitive to training contamination, redundant clusters and incompatible units. NumPy handles the shape and ordered cutoff in the recorded example. The site ships output from scikit-learn 1.8.0 and uses no remote runtime.
+
+## MinMaxScaler and DBSCAN · M9
+
+MinMaxScaler fits per-column bounds from historical feature rows. It transforms a coordinate by subtracting the minimum and dividing by the range. A later value can exceed the fitted interval. DBSCAN receives feature rows, a distance radius and a minimum neighbourhood count. It returns batch cluster labels and core point positions. Its underlying operations are distance comparisons, counts and expansion through connected core points. The lab uses a short plain implementation and verifies it against scikit-learn 1.8.0.
+
+DBSCAN can find connected shapes and separate sparse points from clusters. Its results depend on units, scale, radius, minimum count and neighbourhood density. Border assignments can depend on processing order. DBSCAN exposes fit and fit_predict for a batch, and lacks a native predict method for new data. The preceding nearest-neighbour detector remains an example of scoring new observations with an explicit policy.

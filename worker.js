@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (runtime === "clustering") {
+      await runClustering(source, cases, lesson);
+      return;
+    }
     if (runtime === "learning") {
       await runLearning(source, cases, lesson);
       return;
@@ -549,6 +553,78 @@ async function runLearning(source, cases, lesson) {
     } catch (error) {
       throw Error(
         String(error) + " Check the named line and the supplied values.",
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Small arithmetic subset for distance, scaling and neighbourhood drills.
+async function runClustering(source, cases, lesson) {
+  const id =
+    "(?:dx|dy|gap|eps|squared|distance|reading|low|high|span|scaled|count|minimum|core|near|label|noise)";
+  const atom = "(?:" + id + "|-?[0-9]{1,3}(?:[.][0-9]{1,3})?|True|False)";
+  const power = atom + "(?: *[*][*] *(?:2|0[.]5))?";
+  const difference = "[(] *" + atom + " *- *" + atom + " *[)]";
+  const value =
+    "(?:" +
+    power +
+    " *(?:[+/-]|==|>=|<=|>|<) *" +
+    power +
+    "|" +
+    difference +
+    " */ *" +
+    atom +
+    "|" +
+    power +
+    ")";
+  const statement = new RegExp(
+    "^(?:" + id + " *= *" + value + "|print *[(] *" + value + " *[)]) *$",
+  );
+  const guard = new RegExp("^if +" + atom + " +(?:>|==) *0 *: *$");
+  let inside = false;
+  for (const [i, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (guard.test(line)) {
+      inside = true;
+      continue;
+    }
+    if (!line.startsWith(" ")) inside = false;
+    if (
+      !statement.test(inside && line.startsWith("    ") ? line.slice(4) : line)
+    )
+      throw Error(
+        "Line " +
+          (i + 1) +
+          ". Use the supplied names and the distance, scaling or comparison operations in the lesson.",
+      );
+  }
+
+  const names = [
+    ["dx", "dy"],
+    ["reading", "low", "high"],
+    ["gap", "eps"],
+    ["count", "minimum"],
+    ["label"],
+    ["dx", "dy", "eps"],
+  ][lesson - 45];
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    names.forEach((name, i) => py.globals.set(name, values[i]));
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        String(error) +
+          (String(error).includes("ZeroDivision")
+            ? " Check whether the historical range is positive before dividing."
+            : ""),
       );
     }
     results.push(output.length ? output.join("\n") : null);

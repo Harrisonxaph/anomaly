@@ -59,3 +59,9 @@ The verifier checks 8,448 traces against CPython. The browser verification cover
 Lessons 40–45 teach how to select features, store historical examples, measure absolute distance, find the nearest example, choose a cutoff and predict before reading a label. Tuning uses six validation observations. Both history options and all three tails can be compared with the fixed 85 °C rule. The final report retains the frozen model configuration. The contaminated setup demonstrates why a matching spike can score zero. Plain Python exercises culminate in robot vibration transfer.
 
 Verified 8,916 traces with CPython and checked six scikit-learn configurations and 72 later predictions against the plain detector. Chromium and WebKit exercised the offline lessons and captured seven viewport widths. The physical device and screen reader checks remain open. M9 extends distance into multiple dimensions and introduces scaling and DBSCAN.
+
+## M9 — Clustering
+
+Lessons 46–50 build Euclidean distance, historical Min–Max scaling, radius membership, the core count and DBSCAN labels in sequence. The plot distinguishes core, border and noise by shape, with text coordinates and roles available. The offline transfer asks for an inclusive radius check using scaled solar and battery features. DBSCAN describes the fit batch and the lab makes no inference about verified faults.
+
+Verified 9,711 traces with CPython and checked all 18 fit settings against scikit-learn. Chromium and WebKit passed the focused clustering and offline checks at seven viewport widths. The later probe confirms training anchors remain fixed. Physical devices, assistive technology and learner outcomes remain open. M10 introduces isolation paths and comparison with simpler detection rules.

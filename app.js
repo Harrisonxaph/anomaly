@@ -69,6 +69,19 @@ import {
   learningExercise,
 } from "./learning.js";
 import { sklearnRecords } from "./sklearn-records.js";
+import {
+  points,
+  probes,
+  radii as clusterRadii,
+  names as clusterNames,
+  minimums,
+  trainingRange,
+  cluster,
+  clusteringLessons,
+  clusteringTrace,
+  clusteringExercise,
+} from "./clustering.js";
+import { dbscanRecords } from "./dbscan-records.js";
 const lessons = [
   ...intro,
   ...monitoringLessons,
@@ -78,8 +91,10 @@ const lessons = [
   ...sensorLessons,
   ...evaluationLessons,
   ...learningLessons,
+  ...clusteringLessons,
 ];
 function trace(k, s, outside) {
+  if (k >= 45) return clusteringTrace(k, s);
   if (k >= 39) return learningTrace(k, s);
   if (k >= 32) return evaluationTrace(k, s);
   if (k >= 26) return sensorTrace(k, s);
@@ -160,6 +175,12 @@ function valid(x) {
     [x.omitCall, x.printOnly].every(
       (b) => b === undefined || typeof b === "boolean",
     ) &&
+    integer(x.clusterScale ?? 1, 1) &&
+    integer(x.clusterRadius ?? 0, 2) &&
+    integer(x.clusterPoint ?? 1, 11) &&
+    integer(x.clusterOther ?? 2, 11) &&
+    integer(x.clusterProbe ?? 1, 2) &&
+    minimums.includes(x.clusterMin ?? 3) &&
     integer(x.learnProfile ?? 0, 1) &&
     integer(x.learnRow ?? 0, 5) &&
     integer(x.learnPast ?? 0, 7) &&
@@ -278,6 +299,7 @@ function mission() {
  ${controls()}<div id="measure" aria-live="polite">${readout()}${chart()}</div>
  <div id="rule">${rule()}</div></section></div>
  <section class="strip row"><div class="badge">${icon(paths[1])}</div><div><small>Python lab　 /　 Lesson ${pad(s.k + 1)} of ${lessons.length}</small><h2>${lessons[s.k][0]}</h2><span class="muted">${lessons[s.k][1]} using your selected sensor.</span></div>${go(1, "Open lesson　→", "primary")}</section>
+ <section class="strip row"><div><small>M9　 /　 Clustering</small><h2>Find neighbourhoods in two sensors</h2>Measure distance, scale features and explore how DBSCAN groups points.</div>${btn("Open Clustering Laboratory →", "clustering")}</section>
  <section class="strip row"><div><small>M8　 /　 Introduction to machine learning</small><h2>Learn from past readings</h2>Fit a model, make predictions and compare it with a fixed rule.</div>${btn("Open AI Laboratory →", "learning")}</section>
  <section class="strip row"><div><small>M7　 /　 Evaluation</small><h2>Check which warnings were right</h2>Compare your rule with independent inspections.</div>${btn("Explore evaluation →", "evaluation")}</section>
  <section class="strip row"><div><small>M6　 /　 Multiple sensors</small><h2>Match readings from two sensors</h2>Use Python dictionaries to build a feature table.</div>${btn("Explore multiple sensors →", "multi")}</section>
@@ -807,6 +829,127 @@ function learningReport() {
   </section>`;
 }
 
+const pointName = (i) => "Point " + clusterNames[i];
+
+function clusterPlot(model, mode, selected, other, stage) {
+  const origin = [42, 241],
+    width = 268,
+    height = 218;
+  const x = (v) => origin[0] + (mode ? v : (v - 60) / 32) * width;
+  const y = (v) => origin[1] - (mode ? v : (v - 1) / 8) * height;
+  const [ax, ay] = model.coords[selected];
+  const [bx, by] = model.coords[other];
+  const shape = (i) => {
+    const [px, py] = model.coords[i];
+    const cx = x(px),
+      cy = y(py);
+    const role = model.roles[i];
+    const category =
+      stage === 49
+        ? " cluster-" +
+          role.toLowerCase() +
+          " cluster-group-" +
+          (model.labels[i] % 4)
+        : "";
+    const selectedClass = i === selected ? " cluster-selected" : "";
+    const symbol =
+      stage === 49 && role === "Border"
+        ? `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10"/>`
+        : stage === 49 && role === "Noise"
+          ? `<path d="M${cx - 4},${cy - 4}l8,8m0,-8l-8,8"/>`
+          : `<circle cx="${cx}" cy="${cy}" r="5"/>`;
+    return `<g class="cluster-point${category}${selectedClass}">${i === selected ? `<circle class="cluster-ring" cx="${cx}" cy="${cy}" r="9"/>` : ""}${symbol}<text x="${cx + (px === (mode ? 1 : 92) ? -16 : 9)}" y="${cy - 7}">${clusterNames[i]}</text></g>`;
+  };
+  const radius = mode
+    ? [model.radius * width, model.radius * height]
+    : [(model.radius * width) / 32, (model.radius * height) / 8];
+  return `<figure class="cluster-figure"><svg viewBox="0 0 339 275" aria-hidden="true">
+    <rect x="42" y="23" width="${width}" height="${height}" class="cluster-grid"/>
+    <path d="M42 132H310M176 23V241" class="cluster-guide"/>
+    ${stage >= 47 ? `<ellipse cx="${x(ax)}" cy="${y(ay)}" rx="${radius[0]}" ry="${radius[1]}" class="cluster-radius"/>` : ""}
+    ${stage <= 47 ? `<path d="M${x(ax)},${y(ay)} L${x(bx)},${y(by)}" class="cluster-pair"/>` : ""}
+    ${model.coords.map((_, i) => shape(i)).join("")}
+    <text x="41" y="260">${mode ? "0" : "60"}</text><text x="158" y="260">${mode ? "Temperature (scaled)" : "Temperature (°C)"}</text><text x="301" y="260">${mode ? "1" : "92"}</text>
+    <text x="18" y="242">${mode ? "0" : "1"}</text><text x="18" y="29">${mode ? "1" : "9"}</text>
+    <text transform="translate(14 183) rotate(-90)">Vibration ${mode ? "(scaled)" : "(mm/s)"}</text>
+  </svg><figcaption>${stage === 49 ? "Circle · core. Square · border. Cross · noise." : "Ring · selected historical point."}
+  ${stage >= 47 ? "Dashed outline · radius in the feature coordinates. Axes can stretch its shape on screen." : ""}</figcaption></figure>`;
+}
+
+function clusteringPanel() {
+  const stage = s.k;
+  const mode = stage <= 46 ? 0 : (s.clusterScale ?? 1);
+  const step = s.clusterRadius ?? 0;
+  const minimum = s.clusterMin ?? 3;
+  const selected = s.clusterPoint ?? 1;
+  const other = s.clusterOther ?? 2;
+  const probe = s.clusterProbe ?? 1;
+  const model = cluster(mode, step, minimum);
+  const [low, high] = trainingRange(0);
+  const selectPoint = (id, label, active) =>
+    `<label>${label}<select id="${id}">${clusterNames
+      .map((name, i) =>
+        opt(
+          i,
+          name + " · " + points[i][0] + " °C · " + points[i][1] + " mm/s",
+          active,
+        ),
+      )
+      .join("")}</select></label>`;
+  return `<section class="multi-panel"><small>Fictional engine and robot telemetry</small><h2>${stage === 46 ? "Historical scaling anchors" : "Explore the batch"}</h2>
+  ${
+    stage === 46
+      ? `<label>Later temperature<select id="clusterProbe">${probes.map(([value], i) => opt(i, value + " °C", probe)).join("")}</select></label>
+    <p id="clusterAnchors">Training minimum <b>${low} °C</b> · maximum <b>${high} °C</b>. Only the probe changes. The separate vibration anchors are 1 and 9 mm/s.</p>`
+      : `${selectPoint("clusterPoint", "Selected point", selected)}
+      ${stage <= 47 ? selectPoint("clusterOther", "Compare with", other) : ""}
+      ${
+        stage >= 47
+          ? `<label>Feature coordinates<select id="clusterScale">${opt(0, "Raw sensor units", mode) + opt(1, "Scaled using historical ranges", mode)}</select></label>
+        <label>Neighbour radius (eps)<select id="clusterRadius">${clusterRadii[mode].map((r, i) => opt(i, r, step)).join("")}</select></label>`
+          : ""
+      }
+      ${stage >= 48 ? `<label>Minimum points (min_samples)<select id="clusterMin">${minimums.map((n) => opt(n, n, minimum)).join("")}</select></label>` : ""}
+      ${clusterPlot(model, mode, selected, other, stage)}
+      ${stage >= 47 ? `<p id="clusterNeighbours">Neighbours of ${clusterNames[selected]} · ${model.neighbourhoods[selected].map((i) => clusterNames[i]).join(", ")} (includes ${clusterNames[selected]}).</p>` : ""}
+      ${stage === 49 ? `<p id="clusterSelected">${pointName(selected)} · ${model.roles[selected]} · ${model.labels[selected] < 0 ? "label −1" : "cluster " + model.labels[selected]}</p>` : ""}
+      <details><summary>Read point coordinates${stage === 49 ? " and cluster roles" : ""}</summary>
+      <table class="evaluation-table"><caption>${mode ? "Scaled historical coordinates" : "Original historical readings"}</caption><thead><tr><th scope="col">Point</th><th scope="col">Temp${mode ? "" : " °C"}</th><th scope="col">Vib${mode ? "" : " mm/s"}</th>${stage === 49 ? '<th scope="col">Role · label</th>' : ""}</tr></thead>
+      <tbody>${model.coords.map(([x, y], i) => `<tr class="${i === selected ? "selected-reading" : ""}"><th scope="row">${clusterNames[i]}</th><td>${x}</td><td>${y}</td>${stage === 49 ? `<td>${model.roles[i]} · ${model.labels[i]}</td>` : ""}</tr>`).join("")}</tbody></table></details>`
+  }
+  <h3>Predict before stepping</h3>
+  <label>${["What distance will print?", "What scaled coordinate will print?", "Is the comparison point a neighbour?", "Is the selected point core?", "Does the selected point have the noise label?"][stage - 45]}
+  ${stage >= 47 ? '<select id="clusterGuess"><option value="">Choose a Boolean</option><option>True</option><option>False</option></select>' : '<input type="number" id="clusterGuess" step="any">'}</label>
+  ${stage === 45 ? '<p class="muted">Round your prediction to two decimals.</p>' : ""}
+  ${btn("Check prediction", "clusterCheck")}<p id="feedback" role="status"></p></section>`;
+}
+
+function dbscanPanel() {
+  const mode = s.clusterScale ?? 1;
+  const step = s.clusterRadius ?? 0;
+  const minimum = s.clusterMin ?? 3;
+  const record = dbscanRecords[mode][step][minimums.indexOf(minimum)];
+  return `<section class="strip multi-panel"><details><summary>Follow the grouping process and compare with scikit-learn</summary>
+  <div class="comparison-code"><div><h3>Group by hand</h3><ol>
+    <li>List neighbours at distances up to eps. Count each centre itself.</li>
+    <li>Mark points that reach min_samples as core. Start a cluster at an unassigned core.</li>
+    <li>Add its neighbours. Expand again only from newly added core points. A non-core neighbour joins as border.</li>
+    <li>Repeat for the remaining core points. Label unassigned points −1.</li>
+  </ol><p>A border beside two clusters can be assigned to whichever reaches it first. The group number is an identifier and carries no ordering or fault meaning.</p>
+  <p>DBSCAN can find connected shapes and flag sparse regions. Differences in density or feature scales can make one radius a poor fit. The fit describes this batch. To label later observations, choose and validate a separate approach such as a nearest-neighbour detector, or refit DBSCAN and interpret the result as a new batch.</p></div>
+  <div><h3>Run on the same historical data</h3><p>MinMaxScaler stores a minimum and range per column. fit_transform fits those anchors and applies them to the same historical batch. DBSCAN.fit returns a fitted object. labels_ and core_sample_indices_ give one label per point and the zero-based positions of cores.</p>
+  <details><summary>Copy historical input</summary><pre>past = ${pythonText(points)}</pre></details>
+  <pre>from sklearn.cluster import DBSCAN
+from sklearn.preprocessing import MinMaxScaler
+${mode ? "features = MinMaxScaler().fit_transform(past)" : "features = past"}
+model = DBSCAN(eps=${clusterRadii[mode][step]}, min_samples=${minimum}, algorithm="brute")
+model.fit(features)
+print(model.labels_)</pre>
+  <p id="clusterRecorded"><b>Recorded scikit-learn 1.8.0</b> · ${pythonText(record.labels)}<br>Core points · ${record.core.map((i) => clusterNames[i]).join(", ") || "None"}</p>
+  <p>The offline lab uses equivalent browser calculations. The library code runs in a separate local Python environment.</p></div></div>
+  </details><h3>Interpret a noise label</h3><div class="actions">${btn("Investigate the reading", "clusterInvestigate") + btn("Declare a confirmed fault", "clusterFault")}</div><p id="clusterReason" role="status"></p></section>`;
+}
+
 function lab() {
   let [name, goal, story, experiment, summary] = lessons[s.k];
   return (
@@ -826,7 +969,9 @@ function lab() {
                   ? "Multiple sensors　 /　 M6"
                   : s.k < 39
                     ? "Detector evaluation　 /　 M7"
-                    : "AI Laboratory　 /　 M8",
+                    : s.k < 45
+                      ? "AI Laboratory　 /　 M8"
+                      : "Clustering Laboratory　 /　 M9",
       `<select aria-label="Lesson" id="lesson">${lessons.map(([n], i) => opt(i, pad(i + 1) + "　" + n, s.k)).join("")}</select>`,
     ) +
     `<div class="grid"><section><small>Objective</small><h2>${goal}</h2><p>${story}</p>
@@ -841,28 +986,31 @@ function lab() {
  ${s.k >= 6 ? '<div id="trace"></div>' : ""}
  <div id="history"></div></section>
  ${
-   s.k >= 39
-     ? learningPanel()
-     : s.k >= 32
-       ? evaluationPanel()
-       : s.k >= 26
-         ? multiPanel()
-         : s.k >= 20
-           ? spreadPanel()
-           : s.k >= 14
-             ? historyPanel()
-             : s.k >= 10
-               ? functionPanel()
-               : s.k >= 6
-                 ? streamPanel()
-                 : `<section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
+   s.k >= 45
+     ? clusteringPanel()
+     : s.k >= 39
+       ? learningPanel()
+       : s.k >= 32
+         ? evaluationPanel()
+         : s.k >= 26
+           ? multiPanel()
+           : s.k >= 20
+             ? spreadPanel()
+             : s.k >= 14
+               ? historyPanel()
+               : s.k >= 10
+                 ? functionPanel()
+                 : s.k >= 6
+                   ? streamPanel()
+                   : `<section><small>Simulated input</small>${controls()}<div id="measure">${readout()}</div><p id="rule">${rule()}</p>
  ${s.k === 4 ? '<label><input type="checkbox" id="outside" ' + (outside ? "checked" : "") + "> Move Checked to left margin</label>" : ""}
  ${btn("Use 95 > 80 example", "example")}<h3>Predict before stepping</h3><div id="quiz">${quiz()}</div><p role="status" id="feedback"></p></section>`
  }</div>
  ${s.k === 31 ? pandasPanel() : ""}
  ${s.k === 36 ? tallyPanel() : ""}
  ${s.k === 38 ? finalEvaluationPanel() : ""}
- ${s.k >= 43 ? sklearnPanel() : ""}
+ ${s.k >= 43 && s.k <= 44 ? sklearnPanel() : ""}
+ ${s.k === 49 ? dbscanPanel() : ""}
  ${s.k === 44 ? learningReport() : ""}
  <section class="strip"><small>Remember</small><h2>${summary}</h2>${s.k === 25 ? `<h3>What does a warning establish?</h3><p>At 68 °C the engine can be unusually cool even though it passes the upper temperature rule. Which conclusion follows from a score of −2 and a cutoff of 2?</p><div class="actions">${btn("Flag for review", "reviewFlag") + btn("Verified failure", "verifiedFault")}</div><p role="status" id="reason"></p>` : ""}${s.k === 19 ? `<h3>Which readings belong in the baseline?</h3><p>Imagine two past readings of 70 and a new reading of 100. The past mean is 70. Including 100 would pull the mean up to 80 and shrink the apparent gap from 30 to 20. Which list should you use to judge the new reading?</p><div class="actions">${btn("[70, 70]", "pastOnly") + btn("[70, 70, 100]", "includeTest")}</div><p role="status" id="reason"></p>` : ""}${s.k === 9 ? `<p>Two adjacent high readings triggered warnings. How many faults are confirmed?</p><div class="actions">${btn("Two faults", "two") + btn("We cannot tell", "uncertain")}</div><p id="reason" role="status"></p>` : ""}<p>Repair a mistake, then write your own example without a starter.</p><div class="actions">${go(2, "Practice this lesson", "primary") + btn("I understand", "report") + (s.k < lessons.length - 1 ? btn("Next lesson →", "next") : "")}</div><span role="status" id="report"></span></section>`
   );
@@ -954,6 +1102,7 @@ function advance() {
   }
 }
 function exercise() {
+  if (s.k >= 45) return clusteringExercise(s.k, task);
   if (s.k >= 39) return learningExercise(s.k, task);
   if (s.k >= 32) return evaluationExercise(s.k, task);
   if (s.k >= 26) return sensorExercise(s.k, task);
@@ -1030,15 +1179,17 @@ function challenge() {
                   ? "M6　 /　 "
                   : s.k < 39
                     ? "M7　 /　 "
-                    : "M8　 /　 ") + lessons[s.k][0],
+                    : s.k < 45
+                      ? "M8　 /　 "
+                      : "M9　 /　 ") + lessons[s.k][0],
       go(1, "← Lesson"),
     ) +
-    `<section><div class="actions">${["Repair", "Write independently", s.k >= 39 ? "Transfer to robot vibration" : s.k >= 32 ? "Transfer to cooling" : s.k >= 26 ? "Transfer to solar and oxygen" : "Transfer to battery"].map((n, i) => btn(n, "task" + i, i === task ? "primary" : "")).join("")}</div>
- <h2>${prompt}</h2><p>${s.k === 10 ? "The lab repeats your program in four fresh runs." : `The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.map(display).join(" · ")}.`} ${s.k >= 26 ? "Each fixture runs in a fresh Python session." : s.k >= 20 ? "The bracketed test inputs follow the names above in order." : s.k >= 14 ? "Each test has four past readings. Use the names from the example." : s.k >= 11 ? "Write just the definition and one indented line. The lab calls it and checks the output or return value." : ""} ${task === 0 ? "Find and fix the broken line." : task === 2 ? (s.k >= 39 ? "Use distances in mm/s for this exercise." : s.k >= 32 ? "Use the supplied cooling warning and inspection outcomes." : s.k >= 26 ? "Apply the same missing-value check and preserve the new feature order." : s.k >= 6 ? "Use battery charge readings." : "Low charge is unusual here. Review lesson 6 first.") : "Start from a blank editor."}</p>
+    `<section><div class="actions">${["Repair", "Write independently", s.k >= 45 ? "Transfer to solar and battery" : s.k >= 39 ? "Transfer to robot vibration" : s.k >= 32 ? "Transfer to cooling" : s.k >= 26 ? "Transfer to solar and oxygen" : "Transfer to battery"].map((n, i) => btn(n, "task" + i, i === task ? "primary" : "")).join("")}</div>
+ <h2>${prompt}</h2><p>${s.k === 10 ? "The lab repeats your program in four fresh runs." : `The lab supplies <b>${name}</b> before each run. Test inputs are ${cases.map(display).join(" · ")}.`} ${s.k >= 26 ? "Each fixture runs in a fresh Python session." : s.k >= 20 ? "The bracketed test inputs follow the names above in order." : s.k >= 14 ? "Each test has four past readings. Use the names from the example." : s.k >= 11 ? "Write just the definition and one indented line. The lab calls it and checks the output or return value." : ""} ${task === 0 ? "Find and fix the broken line." : task === 2 ? (s.k >= 45 ? "Use the supplied scaled feature gaps for solar and battery." : s.k >= 39 ? "Use distances in mm/s for this exercise." : s.k >= 32 ? "Use the supplied cooling warning and inspection outcomes." : s.k >= 26 ? "Apply the same missing-value check and preserve the new feature order." : s.k >= 6 ? "Use battery charge readings." : "Low charge is unusual here. Review lesson 6 first.") : "Start from a blank editor."}</p>
  <label>Your Python<textarea maxlength="600" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea></label>
  <div class="actions">${btn("Run Python ▶", "run", "primary") + btn("Cancel", "cancel") + btn("Restore starter", "restore")}</div>
  <code id="output" role="status">Ready · Live MicroPython on this device</code>
- <details><summary>Editor limits and debugging help</summary>${s.k >= 39 ? "Use the supplied names, numeric comparisons, abs(gap), min(distances), sorted(gaps), quoted temperature key lookup or past[:]. Practise one operation per line. The editor runs plain Python locally. The library example runs in a separate environment with scikit-learn." : s.k >= 32 ? "Use the supplied names, and, or, not, print, a guard such as if total > 0: or one for match in matches: loop. Indent each block four spaces. Case values appear in the order of the names above. Use up to 12 lines." : s.k >= 26 ? "Use the names from the task. Use quoted keys in brackets, battery.get(tick), a two-item list, print, or if level is not None: with four spaces for its body. Keys and variable names must match the fixtures. This editor accepts a small subset of Python, including up to 12 lines. Use the recorded example in lesson 32 to try Pandas in a local Python environment." : "Spread exercises use the supplied names, one operation per line, abs(score), ** 0.5, print and if sd > 0: with four spaces underneath. History tasks accept total, count, mean, low, high, spread, reading, current and gap. Use one +, - or / per line, sum, len, min or max on past or window, window = past[2:4], one for reading in past: loop, an optional if count >= 1: check and print. Function tasks accept the requested definition, one indented print or return expression and a separate show() call only in lesson 11. For other tasks use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. For the list exercise, use two names separated by a comma inside brackets. Later exercises accept readings, readings[0], one for reading in readings: loop and count = count + 1. Up to 12 lines."} NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
+ <details><summary>Editor limits and debugging help</summary>${s.k >= 45 ? "Use the supplied names, one assignment per line, ** 2, ** 0.5, arithmetic and comparisons. For a zero range, set scaled to 0.0, then update it inside if span > 0: with four spaces. Print the final result." : s.k >= 39 ? "Use the supplied names, numeric comparisons, abs(gap), min(distances), sorted(gaps), quoted temperature key lookup or past[:]. Practise one operation per line. The editor runs plain Python locally. The library example runs in a separate environment with scikit-learn." : s.k >= 32 ? "Use the supplied names, and, or, not, print, a guard such as if total > 0: or one for match in matches: loop. Indent each block four spaces. Case values appear in the order of the names above. Use up to 12 lines." : s.k >= 26 ? "Use the names from the task. Use quoted keys in brackets, battery.get(tick), a two-item list, print, or if level is not None: with four spaces for its body. Keys and variable names must match the fixtures. This editor accepts a small subset of Python, including up to 12 lines. Use the recorded example in lesson 32 to try Pandas in a local Python environment." : "Spread exercises use the supplied names, one operation per line, abs(score), ** 0.5, print and if sd > 0: with four spaces underneath. History tasks accept total, count, mean, low, high, spread, reading, current and gap. Use one +, - or / per line, sum, len, min or max on past or window, window = past[2:4], one for reading in past: loop, an optional if count >= 1: check and print. Function tasks accept the requested definition, one indented print or return expression and a separate show() call only in lesson 11. For other tasks use lowercase names with underscores, integers 0–999, assignment, comparisons, if, spaces and print with names or double-quoted letters. For the list exercise, use two names separated by a comma inside brackets. Later exercises accept readings, readings[0], one for reading in readings: loop and count = count + 1. Up to 12 lines."} NameError means a name was used before assignment. IndentationError means check the four spaces under if. Try a tiny example first.<pre>x = 3\nprint(x)</pre>Checks compare printed results and any required named value. Matching these examples cannot prove your method works for every input.</details></section>`
   );
 }
 function cancel() {
@@ -1106,33 +1257,35 @@ function run() {
             ". Expected " +
             show(expected[diff]) +
             ". " +
-            (s.k >= 39
-              ? "Check the feature shape, index or cutoff on the first differing case."
-              : s.k >= 32
-                ? "Check the Boolean inputs or denominator on this case. Step through the matching example."
-                : s.k >= 26
-                  ? "Compare the matching key, timestamp and feature order. Keep a real zero."
-                  : s.k >= 20
-                    ? spreadHints[s.k - 20]
-                    : s.k >= 14
-                      ? hints[s.k - 14]
-                      : s.k >= 10
-                        ? [
-                            "Call show() after the definition.",
-                            "Print the parameter, not a fixed number.",
-                            "Use return to send a Boolean back.",
-                            "Use the supplied limit.",
-                          ][s.k - 10]
-                        : s.k >= 6
+            (s.k >= 45
+              ? "Check the two squared gaps, historical range or inclusive boundary on this case."
+              : s.k >= 39
+                ? "Check the feature shape, index or cutoff on the first differing case."
+                : s.k >= 32
+                  ? "Check the Boolean inputs or denominator on this case. Step through the matching example."
+                  : s.k >= 26
+                    ? "Compare the matching key, timestamp and feature order. Keep a real zero."
+                    : s.k >= 20
+                      ? spreadHints[s.k - 20]
+                      : s.k >= 14
+                        ? hints[s.k - 14]
+                        : s.k >= 10
                           ? [
-                              "Put first before second inside the brackets.",
-                              "Index zero selects the first entry.",
-                              "Print one item inside the loop.",
-                              "Check the tie, the direction and the indentation of print.",
-                            ][s.k - 6]
-                          : s.k < 2 && task !== 2
-                            ? "Print the name holding the supplied value."
-                            : "Check direction and whether equality counts. Try stepping through the boundary.")),
+                              "Call show() after the definition.",
+                              "Print the parameter, not a fixed number.",
+                              "Use return to send a Boolean back.",
+                              "Use the supplied limit.",
+                            ][s.k - 10]
+                          : s.k >= 6
+                            ? [
+                                "Put first before second inside the brackets.",
+                                "Index zero selects the first entry.",
+                                "Print one item inside the loop.",
+                                "Check the tie, the direction and the indentation of print.",
+                              ][s.k - 6]
+                            : s.k < 2 && task !== 2
+                              ? "Print the name holding the supplied value."
+                              : "Check direction and whether equality counts. Try stepping through the boundary.")),
       diff < 0,
     );
   };
@@ -1184,7 +1337,7 @@ function settings() {
 }
 function reference() {
   return (
-    heading("Reference Library", "M1–M8　 /　 Illustrative examples") +
+    heading("Reference Library", "M1–M9　 /　 Illustrative examples") +
     `<section><h2>Read a rule</h2><pre>temperature = 95\nif temperature > 80:\n    print("Warning")</pre>
  <p>Line 1 gives a whole number (int) a name. A name can contain letters, digits and underscores but cannot begin with a digit. Names are case sensitive.</p>
  <p>Line 2 asks a question. One = assigns, two == compare. True and False are Boolean values. The colon starts a block.</p>
@@ -1192,7 +1345,7 @@ function reference() {
  ${Object.entries(words)
    .map(([o, w]) => '<div class="row item"><b>' + o + "</b>" + w + "</div>")
    .join("")}
- <h2>Follow a sequence</h2><pre>readings = [70, 95, 95]\ncount = 0\nfor reading in readings:\n    if reading > 80:\n        count = count + 1\nprint(count)</pre><p>Index 0 holds 70. Both 95s count, giving two warnings. The inner update runs only on a match. The last line runs once, even for an empty list. A count cannot tell us how many separate faults occurred.</p>${btn("Explore lists →", "monitor")}<h2>Call a detector</h2><pre>def check(reading, limit):\n    return reading > limit\nalert = check(95, 80)\nprint(alert)</pre><p>Parameter names belong to the definition. The call supplies arguments in order. The caller saves True in alert. Replacing return with print displays the decision inside the function and leaves the caller with None.</p>${btn("Explore functions →", "functions")}<h2>Establish a baseline</h2><pre>past = [70, 72, 74]\nwindow = past[1:3]\nmean = sum(window) / len(window)\nprint(mean)</pre><p>Start at index 1 and stop before 3. The two readings 72 and 74 total 146. Divide by two to get 73.0. A new reading of 80 sits 7 units above that mean. Including it would change the reference used to judge it. A baseline describes earlier behaviour and cannot verify a fault.</p>${btn("Explore history →", "history")}<h2>Measure unusual distance</h2><p>For 70, 74, 70 and 74 the mean is 72 and the population standard deviation is 2. A separate 68 is two standard deviations below that mean. Its Z-score is −2. The absolute distance is 2, enough to trigger an inclusive two-sided cutoff of 2. A cutoff is a choice, not a known probability of failure.</p>${btn("Explore spread →", "spread")}<h2>Match sensor readings</h2><p>Store values by timestamp and look up matching keys. Keep a measured zero, mark missing data with None and select feature columns in a fixed order.</p>${btn("Explore multiple sensors →", "multi")}<h2>Evaluate a warning rule</h2><p>Precision uses all warnings as its denominator. Recall uses all verified faults. Count the outcomes before dividing, and save later observations for a final check.</p>${btn("Explore evaluation →", "evaluation")}<h2>Fit from historical features</h2><p>A nearest-neighbour detector uses distance to a stored example. Set its cutoff on past readings, then compare its predictions with a fixed rule.</p>${btn("Open AI Laboratory →", "learning")}<h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
+ <h2>Follow a sequence</h2><pre>readings = [70, 95, 95]\ncount = 0\nfor reading in readings:\n    if reading > 80:\n        count = count + 1\nprint(count)</pre><p>Index 0 holds 70. Both 95s count, giving two warnings. The inner update runs only on a match. The last line runs once, even for an empty list. A count cannot tell us how many separate faults occurred.</p>${btn("Explore lists →", "monitor")}<h2>Call a detector</h2><pre>def check(reading, limit):\n    return reading > limit\nalert = check(95, 80)\nprint(alert)</pre><p>Parameter names belong to the definition. The call supplies arguments in order. The caller saves True in alert. Replacing return with print displays the decision inside the function and leaves the caller with None.</p>${btn("Explore functions →", "functions")}<h2>Establish a baseline</h2><pre>past = [70, 72, 74]\nwindow = past[1:3]\nmean = sum(window) / len(window)\nprint(mean)</pre><p>Start at index 1 and stop before 3. The two readings 72 and 74 total 146. Divide by two to get 73.0. A new reading of 80 sits 7 units above that mean. Including it would change the reference used to judge it. A baseline describes earlier behaviour and cannot verify a fault.</p>${btn("Explore history →", "history")}<h2>Measure unusual distance</h2><p>For 70, 74, 70 and 74 the mean is 72 and the population standard deviation is 2. A separate 68 is two standard deviations below that mean. Its Z-score is −2. The absolute distance is 2, enough to trigger an inclusive two-sided cutoff of 2. A cutoff is a choice, not a known probability of failure.</p>${btn("Explore spread →", "spread")}<h2>Match sensor readings</h2><p>Store values by timestamp and look up matching keys. Keep a measured zero, mark missing data with None and select feature columns in a fixed order.</p>${btn("Explore multiple sensors →", "multi")}<h2>Evaluate a warning rule</h2><p>Precision uses all warnings as its denominator. Recall uses all verified faults. Count the outcomes before dividing, and save later observations for a final check.</p>${btn("Explore evaluation →", "evaluation")}<h2>Fit from historical features</h2><p>A nearest-neighbour detector uses distance to a stored example. Set its cutoff on past readings, then compare its predictions with a fixed rule.</p>${btn("Open AI Laboratory →", "learning")}<h2>Group by density</h2><p>DBSCAN links core neighbours, attaches border points and marks the rest as noise. Compare distances using the same historical scales.</p>${btn("Open Clustering Laboratory →", "clustering")}<h2>How the lab works</h2>Browser calculations use fixed steps for instant feedback. Practice loads MicroPython, a compact Python interpreter that turns your instructions and test inputs into output or errors. Its smaller language support makes it practical offline. CPython, the standard Python interpreter, checks our examples during development. A worker runs practice separately so Cancel can stop it.</section>`
   );
 }
 function start() {
@@ -1263,6 +1416,37 @@ function play() {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("button")?.dataset.act;
   if (!a) return;
+  if (a === "clusterCheck") {
+    const guess = $("#clusterGuess").value.trim();
+    if (!guess) {
+      $("#feedback").textContent = "Enter a prediction first.";
+      return;
+    }
+    const expected = clusteringTrace(s.k, s).steps.at(-1).output;
+    const ok =
+      s.k >= 47
+        ? guess === expected
+        : Math.abs(Number(guess) - Number(expected)) < 0.005;
+    record("Prediction", ok);
+    $("#feedback").textContent = ok
+      ? "Correct. Step through to verify."
+      : [
+          "Find both differences, then square each one.",
+          "Subtract the historical minimum before dividing.",
+          "Include an exact radius tie.",
+          "Include the centre when you count neighbours.",
+          "Check whether the fitted label is −1.",
+        ][s.k - 45];
+    return;
+  }
+  if (a === "clusterInvestigate" || a === "clusterFault") {
+    const ok = a === "clusterInvestigate";
+    record("Choice", ok);
+    $("#clusterReason").textContent = ok
+      ? "Correct. Check independent evidence before verifying a fault."
+      : "A density label indicates sparse neighbours. Inspect the sensor or compare with independent evidence.";
+    return;
+  }
   if (a === "learnCheck") {
     const guess = $("#learnGuess").value.trim();
     if (!guess) {
@@ -1475,6 +1659,10 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (a) {
+    case "clustering":
+      s.k = 45;
+      navigate(1);
+      break;
     case "learning":
       s.k = 39;
       navigate(1);
@@ -1728,6 +1916,12 @@ document.onchange = async ({ target: t }) => {
       render();
       $("#" + t.id).focus();
       break;
+    case "clusterScale":
+    case "clusterRadius":
+    case "clusterPoint":
+    case "clusterOther":
+    case "clusterProbe":
+    case "clusterMin":
     case "learnProfile":
     case "learnRow":
     case "learnPast":
