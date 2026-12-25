@@ -1,7 +1,9 @@
 import { loadMicroPython } from "./runtime/micropython.mjs";
 import { engineeringById, HIDDEN_TOTAL } from "./engineering.js";
-import { engineeringCases } from "./engineering-cases.js";
+import { engineeringCases, qualificationCases } from "./engineering-cases.js";
 import { validateEngineeringSource } from "./engineering-language.js";
+
+import { bands, qualificationTask, finalCase } from "./qualification.js";
 
 function literal(data) {
   return JSON.stringify(data).replace(
@@ -60,10 +62,14 @@ async function checkCase(task, source, args, expected, visible) {
   };
 }
 
-onmessage = async ({ data: { id, source, mode } }) => {
-  const task = engineeringById[id];
+onmessage = async ({ data: { id, source, mode, band } }) => {
+  const qualifying = id === "qualification";
+  const task = qualifying ? qualificationTask : engineeringById[id];
   if (
-    !Object.hasOwn(engineeringById, id) ||
+    (!qualifying && !Object.hasOwn(engineeringById, id)) ||
+    (qualifying &&
+      mode === "check" &&
+      (!Number.isInteger(band) || !Object.hasOwn(bands, band))) ||
     !["example", "check"].includes(mode)
   )
     return;
@@ -76,7 +82,9 @@ onmessage = async ({ data: { id, source, mode } }) => {
   const visible = mode === "example";
   const cases = visible
     ? [[task.example, task.expected, "public example"]]
-    : engineeringCases[id];
+    : qualifying
+      ? [...qualificationCases, finalCase(band)]
+      : engineeringCases[id];
   let passed = 0;
   let first = "";
   for (const [args, expected, category] of cases) {

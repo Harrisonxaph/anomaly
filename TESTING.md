@@ -79,3 +79,9 @@ Browser tests cover replay, speed, event jumps, quality rejections, empty window
 Run `python verify_engineering.py` to check the four public and 32 distinct unseen cases with reference implementations executed in CPython. The verifier also checks that the learner language rejects unsupported operations and that the starter demonstrates its stated boundary bug. Run `python verify.py` to retain the 11,118 prior trace checks.
 
 The browser suite exercises starter predictions, public diagnosis, unseen failure from a hard-coded public result, exact return types, successful implementations, worker cancellation, hint exposure, review binding, progress export/import, and offline execution. Check the editor and evidence at seven widths in Chromium and WebKit. Case behavior and learner review are finite-scope evidence.
+
+## M14 coverage
+
+Run `python verify_qualification.py` for the capstone predictions, confusion counts, independent diagnosis, persisted lock and reference program. It compares 96 detector decisions on three settings across validation and final and 11 function cases across the public example, held-out cases and actual final batches. Run all earlier verifiers to preserve the curriculum.
+
+The browser suite checks the entire offline qualification, unsupported program output, revision and review binding, downloaded receipt and export/import. Final checks cover Chromium and WebKit at seven viewport widths. Run `audit_release.py` with `AXE_SCRIPT` pointing at axe-core 4.10.3. It scans 79 views, checks skip-link keyboard focus, tests app-scoped cache cleanup and budgets, and exercises iPhone 13 and iPad Pro 11 emulation with WebKit. See [RELEASE_AUDIT.md](RELEASE_AUDIT.md) for results and measured limitations.

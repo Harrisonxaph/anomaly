@@ -1,4 +1,4 @@
-const cache = "anomaly-m13-v1";
+const cache = "anomaly-m14-v1";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -26,6 +26,7 @@ self.oninstall = (e) =>
             "engineering-cases.js",
             "engineering-language.js",
             "engineering-worker.js",
+            "qualification.js",
             "torch-records.js",
             "isolation-records.js",
             "dbscan-records.js",
@@ -35,6 +36,9 @@ self.oninstall = (e) =>
             "station.webp",
             "orbit.svg",
             "manifest.json",
+            "icon-180.png",
+            "icon-192.png",
+            "icon-512.png",
             "worker.js",
             "runtime/micropython.mjs",
             "runtime/micropython.wasm",
@@ -42,7 +46,18 @@ self.oninstall = (e) =>
         ),
       ),
   );
-self.onactivate = (e) => e.waitUntil(self.clients.claim());
+self.onactivate = (e) =>
+  e.waitUntil(
+    (async () => {
+      const ownedAsset = new URL("app.js", self.registration.scope);
+      for (const name of await caches.keys()) {
+        if (name === cache || !/^anomaly-m[0-9]+-v[0-9]+$/.test(name)) continue;
+        const old = await caches.open(name);
+        if (await old.match(ownedAsset.href)) await caches.delete(name);
+      }
+      await self.clients.claim();
+    })(),
+  );
 self.onfetch = (e) =>
   e.respondWith(
     caches

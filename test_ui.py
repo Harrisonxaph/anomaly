@@ -1176,6 +1176,99 @@ with sync_playwright() as p:
         page.set_input_files("#file", exported)
         page.wait_for_function("JSON.parse(localStorage.anomaly).engineering?.selected === 'transfer'")
         assert json.loads(page.evaluate("localStorage.anomaly"))["engineering"] == data["engineering"]
+        click("go0")
+        page.focus('[data-act="go8"]')
+        page.keyboard.press("Enter")
+        assert "Final Qualification" in txt("h1")
+        click("qualInspect")
+        page.select_option("#qualificationPoint", "14")
+        assert "Missing" in txt("#qualificationSample")
+        click("qualInspect")
+        assert "Workshop evidence recorded" in txt("#qualificationInspection")
+        click("qualStage2")
+        assert "freeze a detector" in txt("main")
+        click("qualStage1")
+        assert "Fit scales" in txt("main")
+        assert page.get_by_role("columnheader", name="Inspection outcome").count() == 0
+        page.select_option("#qualificationMethod", "1")
+        click("qualValidate")
+        assert page.get_by_role("columnheader", name="Inspection outcome").count() == 1
+        click("qualFreeze")
+        assert page.get_by_role("columnheader", name="Inspection outcome").count() == 0
+        click("qualReveal")
+        assert page.get_by_role("columnheader", name="Inspection outcome").count() == 1
+        assert "unscored faults 1" in txt("main")
+        page.select_option("#qualificationMiss", "18")
+        page.select_option("#qualificationUnknown", "22")
+        click("qualDiagnose")
+        assert "Compare" in txt("#qualificationDiagnosis")
+        page.select_option("#qualificationMiss", "20")
+        click("qualDiagnose")
+        assert "Diagnosis verified" in txt("#qualificationDiagnosis")
+        click("qualStage1")
+        assert page.locator("#qualificationBand").is_disabled()
+        assert page.locator("#qualificationMethod").is_disabled()
+        click("qualStage3")
+        editor = page.locator("#qualificationEditor")
+        assert not editor.input_value()
+
+        def qualification_run(action):
+            click(action)
+            page.wait_for_function("!document.querySelector('#qualificationOutput').textContent.includes('Running')")
+            result = txt("#qualificationOutput")
+            print(result)
+            return result
+
+        editor.fill("def station_flags(samples, heat_limit, vibration_limit):\n    return [2, 1, 1]")
+        assert "Example passed" in qualification_run("qualExample")
+        assert "8/8" not in qualification_run("qualCheck")
+        assert page.locator('[data-act="qualSaveReview"]').is_disabled()
+        solution = (
+            "def station_flags(samples, heat_limit, vibration_limit):\n"
+            "    unscored = 0\n    warned = 0\n    quiet = 0\n"
+            "    for pair in samples:\n        heat = pair[0]\n        vibration = pair[1]\n"
+            "        if heat is None or vibration is None:\n            unscored += 1\n"
+            "        elif heat < 0 or heat > 120 or vibration < 0 or vibration > 12:\n"
+            "            unscored += 1\n        elif heat > heat_limit or vibration > vibration_limit:\n"
+            "            warned += 1\n        else:\n            quiet += 1\n"
+            "    return [unscored, warned, quiet]"
+        )
+        editor.fill(solution)
+        assert "8/8" in qualification_run("qualCheck")
+        page.fill("#qualificationReview", "t20 matched known features despite a verified fault. Review independent inspections before changing a threshold.")
+        click("qualSaveReview")
+        assert "Qualification evidence complete" in txt("main")
+        editor.fill(solution + "\n    # revised")
+        assert "Qualification evidence complete" not in txt("main")
+        editor.fill(solution)
+        assert "Qualification evidence complete" in txt("main")
+        with page.expect_download() as qualification_download:
+            click("qualDownload")
+        receipt = json.loads(qualification_download.value.path().read_text())
+        assert receipt["setup"] == {"band": 1, "method": 1}
+        assert receipt["check"]["source"] == solution and receipt["check"]["passed"] == 8
+        click("qualStage2")
+        for width in [375, 390, 430, 768, 820, 1024, 1440]:
+            page.set_viewport_size({"width": width, "height": 950})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.screenshot(path=f"/tmp/m14-{engine}{width}.png", full_page=True)
+            if engine == "chromium" and width in [390,1440]:
+                page.screenshot(path=f"evidence/qualification-{width}.jpg", full_page=True)
+        click("qualStage3")
+        if engine == "chromium":
+            page.screenshot(path="evidence/qualification-editor.jpg", full_page=True)
+        page.reload()
+        assert "Qualification evidence complete" in txt("main")
+        q = json.loads(page.evaluate("localStorage.anomaly"))["qualification"]
+        page.click("#settings")
+        with page.expect_download() as progress_download:
+            click("export")
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        page.click("#settings")
+        page.set_input_files("#file", progress_download.value.path())
+        page.wait_for_function("JSON.parse(localStorage.anomaly).qualification?.final === true")
+        assert json.loads(page.evaluate("localStorage.anomaly"))["qualification"] == q
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
