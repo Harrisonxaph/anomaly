@@ -17,6 +17,10 @@ onmessage = async ({
   try {
     if (source.length > 600 || source.split("\n").length > 12)
       throw Error("Use up to 12 short lines.");
+    if (lesson >= 32) {
+      await runEvaluation(source, cases, lesson);
+      return;
+    }
     if (lesson >= 26) {
       await runSensors(source, cases, lesson);
       return;
@@ -391,6 +395,89 @@ async function runSensors(source, cases, lesson) {
           (String(error).includes("KeyError")
             ? " Check the spelling or use battery.get(tick) for a missing timestamp."
             : " Check the named line and the indentation."),
+      );
+    }
+    results.push(output.length ? output.join("\n") : null);
+  }
+  postMessage({ results });
+}
+
+// Bounded scalar expressions and at most one loop over a supplied short list.
+async function runEvaluation(source, cases, lesson) {
+  const id =
+    "(?:hot|low|warning|fault|result|match|count|total|tp|fp|fn|score)";
+  const atom = "(?:" + id + "|True|False|[0-9]{1,3})";
+  const clause = "(?:not +)?" + atom;
+  const expression =
+    "(?:" +
+    clause +
+    "(?: +(?:and|or) +" +
+    clause +
+    ")?|" +
+    atom +
+    " *[+/] *" +
+    atom +
+    ")";
+  const statement = new RegExp(
+    "^(?:" +
+      id +
+      " *= *" +
+      expression +
+      "|print *[(] *" +
+      expression +
+      " *[)]) *$",
+  );
+  const block = new RegExp("^if +(?:" + clause + "|" + atom + " *> *0) *: *$");
+  let loop = false;
+  for (const [i, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    if (!loop && lesson === 36 && /^for +match +in +matches *: *$/.test(line)) {
+      loop = true;
+      continue;
+    }
+    const indentation = line.match(/^ */)[0].length;
+    const body = line.trim();
+    if (
+      (indentation === 0 || indentation === 4 || (loop && indentation === 8)) &&
+      (statement.test(body) || block.test(body))
+    )
+      continue;
+    throw Error(
+      "Line " +
+        (i + 1) +
+        ". Use the supplied names and the operations shown in the lesson. Check the spaces in each block.",
+    );
+  }
+  const names =
+    lesson === 32 || lesson === 33
+      ? ["hot", "low"]
+      : lesson === 37
+        ? ["tp", "fp"]
+        : lesson === 38
+          ? ["tp", "fn"]
+          : ["warning", "fault"];
+  const results = [];
+  for (const values of cases) {
+    const output = [];
+    const py = await loadMicroPython({
+      heapsize: 131072,
+      stdout: (line) => output.push(line),
+    });
+    if (lesson === 36)
+      py.runPython(
+        "matches = [" +
+          values.map((v) => (v ? "True" : "False")).join(", ") +
+          "]",
+      );
+    else names.forEach((name, i) => py.globals.set(name, values[i]));
+    try {
+      py.runPython(source);
+    } catch (error) {
+      throw Error(
+        String(error) +
+          (String(error).includes("ZeroDivision")
+            ? " Check the denominator before dividing."
+            : ""),
       );
     }
     results.push(output.length ? output.join("\n") : null);

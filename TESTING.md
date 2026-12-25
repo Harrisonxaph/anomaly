@@ -37,3 +37,9 @@ The Playwright suite checks recorded decimal formatting, sample variance, single
 Run `python verify.py` for 7,872 CPython trace comparisons, including 72 M6 examples across six lessons, four timestamps and three stream scenarios. Run `python record_pandas.py` with Pandas 2.2.3 to compare three recorded tables and arrays with plain Python, including feature order, chronological row identifiers, missing-value filtering and zero retention.
 
 The browser suite tests timestamp selection, absent keys, dictionary and None state, feature-label choices, skipped branches, offline repair and independent work, and transfer to solar and oxygen. It also checks keyboard entry, progress persistence and responsive screenshots in both engines. Learner performance, screen reader use and physical devices require separate evaluation.
+
+## M7 coverage
+
+Run `python verify.py` for 8,448 authored traces, including 576 M7 combinations across Boolean operations, thresholds, observations, selected outcomes and denominator cases. Verify the hand tallies for the 80 °C limit and ensure final prediction objects exclude inspection outcomes.
+
+The browser suite checks keyboard entry, false alarm and missed fault classification, correct hand tallies, precision and recall guards, live Python repair and independent work, offline cooling transfer, and the final report lock and reload. Chromium and WebKit exercise seven viewport widths. Review the screenshots, then check the live Pages deployment and offline practice using a fresh browser context.

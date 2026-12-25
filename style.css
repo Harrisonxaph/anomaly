@@ -766,3 +766,34 @@ textarea {
     gap: 1.5rem;
   }
 }
+
+.evaluation-table {
+  font-variant-numeric: tabular-nums;
+}
+.tally-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 0.75rem;
+}
+.tally-inputs input {
+  width: 100%;
+}
+
+.evaluation-table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.evaluation-outcome {
+  display: block;
+  color: #b5c6dc;
+  font-size: 0.85em;
+}
+@media (max-width: 480px) {
+  .evaluation-table {
+    font-size: 0.875rem;
+  }
+  .multi-panel .evaluation-table th,
+  .multi-panel .evaluation-table td {
+    padding-inline: 0.2rem;
+  }
+}

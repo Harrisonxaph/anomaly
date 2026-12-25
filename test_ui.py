@@ -532,6 +532,89 @@ with sync_playwright() as p:
         assert page.input_value("#telemetry") == "2"
         evidence = json.loads(page.evaluate("localStorage.anomaly"))["events"]
         assert ["Verified cases", 31, True, 2] in evidence
+        click("go0")
+        page.focus('[data-act="evaluation"]')
+        page.keyboard.press("Enter")
+        assert "Require both checks" in txt("h1")
+        solutions = [
+            "print(hot and low)",
+            "print(hot or low)",
+            "print(not warning)",
+            "print(warning and not fault)",
+            "count = 0\nfor match in matches:\n    if match:\n        count = count + 1\nprint(count)",
+            "total = tp + fp\nif total > 0:\n    print(tp / total)",
+            "total = tp + fn\nif total > 0:\n    print(tp / total)",
+        ]
+        for k, code in enumerate(solutions, 32):
+            page.select_option("#lesson", str(k))
+            if k == 32:
+                page.select_option("#evalAnswer", "True")
+                click("evalGuess")
+                assert "Correct" in txt("#feedback")
+            if k == 35:
+                page.select_option("#evalRow", "3")
+                page.select_option("#evalAnswer", "fp")
+                click("evalGuess")
+                assert "inspection agreed" in txt("#feedback")
+                page.select_option("#evalAnswer", "fn")
+                click("evalGuess")
+                assert "Correct" in txt("#feedback")
+            if k == 36:
+                for kind, count in zip(("tp", "fp", "tn", "fn"), ("1", "2", "2", "1")):
+                    page.fill("#tally-" + kind, count)
+                click("evalTally")
+                assert "six observations" in txt("#tallyFeedback")
+                page.select_option("#evalKind", "fp")
+                for _ in range(18):
+                    click("step")
+                assert "› 2" in " ".join(txt("#trace code:last-child").split())
+            if k == 37:
+                page.select_option("#evalLimit", "100")
+                page.fill("#evalAnswer", "undefined")
+                click("evalGuess")
+                assert "Correct" in txt("#feedback")
+                for _ in range(4):
+                    click("step")
+                assert "skip division" in txt("#trace").lower()
+                page.select_option("#evalLimit", "80")
+            if k == 38:
+                page.check("#evalQuiet")
+                page.fill("#evalAnswer", "undefined")
+                click("evalGuess")
+                assert "Correct" in txt("#feedback")
+                page.uncheck("#evalQuiet")
+                assert page.locator("#finalMetrics").count() == 0
+                click("evalLock")
+                assert "t7" in txt("main")
+                assert "Inspection" not in page.locator("table").last.inner_text()
+                click("evalReveal")
+                assert "2/3 = 0.667" in txt("#finalMetrics")
+                assert "2/4 = 0.5" in txt("#finalMetrics")
+                page.select_option("#evalLimit", "70")
+                assert "2/3 = 0.667" in txt("#finalMetrics")
+                assert page.locator('[data-act="evalLock"]').count() == 0
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m7-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/evaluation-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            diagnosis = run(page.input_value("textarea"))
+            assert ("ZeroDivision" if k >= 37 else "First difference") in diagnosis
+            click("task1")
+            assert "passed" in run(code)
+            if k == 38:
+                click("task2")
+                assert "passed" in run("print(not warning and fault)")
+                assert "Line 1" in run("import math")
+            click("go1")
+        page.reload()
+        assert page.input_value("#evalLimit") == "70"
+        assert "2/3 = 0.667" in txt("#finalMetrics")
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))
+        assert evidence["evalLocked"] == 80
+        assert ["Verified cases", 38, True, 2] in evidence["events"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
