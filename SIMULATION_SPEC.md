@@ -55,3 +55,11 @@ The raw radii are 1, 2 and 4 in raw feature-coordinate units. The scaled radii a
 The one-feature fit period t1–t8 contains 67, 69, 70, 71, 72, 73, 74 and 90 °C. Three teaching trees use authored cut orders to isolate individual historical samples. Users follow 90, 71, 67 or 74 °C through those paths. The teaching score uses reference length 4 to explain direction.
 
 The actual scikit-learn model uses 24 estimators, max_samples 8, and seed 7 or 19. It receives only historical temperatures. Validation t9–t14 uses 62, 68, 74, 79, 88 and 91 °C. Final t15–t20 uses 63, 69, 75, 83, 89 and 95 °C. Scripted inspection positives are t9, t13, t15 and t19. The forest cutoff is the value at the ceiling of the retained proportion minus one in the sorted training scores. The tail choices are 25% and 50%. Ties stay clear. The fixed rule warns above 85 °C. The nearest baseline uses the matching historical tail on leave-one-out distances and warns above its learned distance cutoff. Final evaluation locks the seed and shared tail.
+
+## M11 reconstruction
+
+The chronological t1–t8 fit batch contains engine temperatures of 64–80 °C and robot vibration of 2–6 mm/s. Min–Max anchors are learned on that batch. The transforms are (temperature − 64) / 16 and (vibration − 2) / 4. Later inputs can lie outside [0,1]. The model sees only those two scaled features.
+
+The validation window t9–t14 and final period t15–t20 are separate. Scripted inspections mark t11 and t13 as validation faults and t17, t18 and t19 as final faults. The fixed rule warns above 78 °C. The autoencoder warns when mean squared reconstruction error across both scaled features strictly exceeds the learner's cutoff of 0.002, 0.012 or 0.05. The cutoff changes on validation only. Final scoring retains the locked value.
+
+The real training run uses seed 13, CPU float64, two bias-free linear layers (2 → 1 → 2), mean squared error and full-batch SGD at 0.2 for 120 updates. Epoch 0 is the untrained network. The training loss drops from 0.3216468 to 0.0002669. Joint high readings such as t13 follow the learned relationship and can reconstruct well even when the simulator specifies a fault.

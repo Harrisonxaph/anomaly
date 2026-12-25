@@ -87,3 +87,11 @@ Open **Isolation Laboratory** from Mission Control. Lessons 51–55 trace a spli
 In **Count the path**, use tree A and compare 90 °C with 71 °C. The former needs one split and the latter needs four. In the last lesson, compare all three detectors on validation, then lock the seed and historical tail before revealing later inspections. With seed 7 and a 25% tail, the forest and nearest model both catch both validation faults. The forest raises three false alarms and the nearest model raises one. The offline challenge transfers the score and strict warning comparison to cooling.
 
 [Desktop comparison](evidence/isolation-1440.jpg) · [Phone comparison](evidence/isolation-390.jpg) · [Partition diagram](evidence/isolation-path.jpg)
+
+## M11 · Autoencoders
+
+Open **Autoencoder Laboratory** from Mission Control. Lessons 56–61 teach input shape, weighted encoding, decoding, mean squared error, weight updates and reconstruction-based warnings. The training chart shows five measured checkpoints from a tiny seeded PyTorch run. Use the checkpoint picker to inspect its four weights and replay a later probe without altering training.
+
+In **Evaluate reconstruction warnings**, choose t13 at 84 °C and 7 mm/s. At the middle cutoff its tiny reconstruction error produces no warning, even though the inspection records a fault and the fixed temperature rule flags it. Compare the validation results and then lock the cutoff for the final period. The solar and charge transfer exercise runs offline in plain Python.
+
+[Desktop evaluation](evidence/autoencoder-1440.jpg) · [Phone evaluation](evidence/autoencoder-390.jpg) · [Training loss](evidence/autoencoder-loss.jpg)

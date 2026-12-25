@@ -61,3 +61,9 @@ The browser suite verifies fixed historical anchors, raw/scaled neighbour change
 Run `python verify.py` for 9,783 CPython traces, including 72 new combinations covering illustrated trees, paths, average and score controls. Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_isolation.py` with scikit-learn 1.8.0 to reconstruct 40 recorded scores from fitted tree paths and verify eight chronological report configurations for all three detectors.
 
 The browser suite checks synchronized split rendering and rewind, reduced motion, predictions, offline repair and cooling transfer, seed controls, the final lock and reload, and seven viewport widths. Check the deployed site in a fresh browser context and repeat the transfer after going offline.
+
+## M11 coverage
+
+Run `python verify.py` for 9,822 CPython traces, including 39 reconstruction examples covering shapes, weighted calculations, checkpoints and strict warning decisions.
+
+Run `python record_autoencoder.py` in a local Python environment with CPU-only PyTorch 2.7.1 to retrain and compare the measured output. The generator verifies five training losses against plain numerical replay, the first recorded weight update, all 12 later reconstructions with their per-feature errors, six comparison reports and the known low-error miss. The browser suite exercises the training plot and textual values, later probe, validation cutoff, frozen final report, local practice and solar/charge transfer after an offline reload. Inspect the rendered outputs across seven widths.
