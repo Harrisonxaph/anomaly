@@ -49,3 +49,9 @@ The browser suite checks keyboard entry, false alarm and missed fault classifica
 Run `python verify.py` for 8,916 authored traces. The 468 new cases cover both training histories, all tail settings, every validation observation and every historical reference where applicable. Verify chronological boundaries, cutoff ties, an explicit historical distance table, feature-only prediction records and a score of zero for a contaminated reference match.
 
 Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_sklearn.py` with scikit-learn 1.8.0. It verifies six trained configurations and 72 holdout predictions against the plain detector, including both count tables for each period. The browser suite covers fit independence from validation input, the contamination control, the recorded comparison, lock and reveal, offline repair, independent implementation, vibration transfer and responsive screenshots. Use a fresh Chromium context to verify the Pages deployment and offline exercises.
+
+## M9 coverage
+
+Run `python verify.py` for 9,711 CPython traces, with 795 new cases for every raw pair, three scaling probes and all selected points across 18 neighbourhood settings. Run `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python record_dbscan.py` with scikit-learn 1.8.0 to verify the historical scaler, later probe transforms, labels and core points.
+
+The browser suite verifies fixed historical anchors, raw/scaled neighbour changes, an exact radius tie, core count changes, noise and border classifications, the recorded comparison, keyboard entry, offline Python repair and transfer, and progress reload. Check the SVG and point table across seven viewport widths in both engines.

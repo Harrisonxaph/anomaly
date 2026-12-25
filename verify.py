@@ -22,7 +22,26 @@ import {distribution,spreadTrace} from './spread.js'
 import {sensorTrace,sensorRows} from './sensors.js'
 import {evaluationTrace,predictions,scoreRows,tally} from './evaluation.js'
 import {learningTrace,fitHistory,predictHistory,evaluateHistory} from './learning.js'
+import {cluster,clusteringTrace,minimums,points,trainingRange} from './clustering.js'
 const samples=[]
+const handCluster=cluster(1,0,3)
+assert.deepEqual(handCluster.neighbourhoods[2],[1,2,4,5])
+assert.equal(handCluster.roles[5],"Border")
+assert.equal(handCluster.roles[6],"Noise")
+assert.deepEqual(trainingRange(0),[60,92])
+for(const clusterScale of [0,1])
+for(const clusterRadius of [0,1,2])
+for(const clusterMin of minimums)
+for(const clusterPoint of points.keys()){
+ for(const k of [47,48,49])
+ samples.push(clusteringTrace(k,{clusterScale,clusterRadius,clusterMin,clusterPoint}))
+}
+for(const clusterPoint of points.keys())
+for(const clusterOther of points.keys())
+ samples.push(clusteringTrace(45,{clusterPoint,clusterOther}))
+for(const clusterProbe of [0,1,2])
+ samples.push(clusteringTrace(46,{clusterProbe}))
+
 for(const learnProfile of [0,1])
 for(const learnPercent of [0,25,50]) {
  const model=fitHistory(learnProfile,learnPercent)
