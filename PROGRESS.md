@@ -41,3 +41,9 @@ Next gate is M5. Start with deviations from a hand-calculated mean and explain z
 Lessons 21–26 build from a signed gap to a two-sided warning. Learners can hold the test reading fixed, vary the historical spread and divisor, check arithmetic by hand and compare a manual rule with a statistical flag. The battery transfer exercise checks both tails, an ordinary reading and zero spread. Review caught and corrected loss of Python float formatting in library records.
 
 Verified 7,800 reference traces and 56 statistics/NumPy comparisons. Chromium and WebKit passed the browser suite including offline practice. Reviewed screenshots from 375 through 1440 pixels. Browser tests do not establish physical device compatibility, screen reader usability or learning outcomes. Next is M6, multiple sensors and dictionaries before Pandas.
+
+## M6 — Multiple sensors
+
+Lessons 27–32 progress from construction and key lookup to nested records, timestamp alignment, a missing-value guard and a fixed feature order. The learner can compare three battery streams and run six repair and independent exercises, then apply the guard and feature order to solar and oxygen. The Pandas comparison includes copyable fixtures and recorded tables. Its layout uses the full lesson width so the code is readable side by side on desktop.
+
+Verified 7,872 CPython traces, three Pandas tables and matrices and 56 prior statistics and NumPy results. Chromium and WebKit exercised the lessons and local offline practice. The browser suite includes seven viewport widths. Physical devices, assistive technology and learner outcomes require separate checks. M7 introduces evaluation with withheld event labels and manually counted outcomes.

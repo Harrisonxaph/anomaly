@@ -31,3 +31,9 @@ Run `python verify.py` for 7,800 authored traces including 2,800 M5 examples cov
 Run `python record_libraries.py` with NumPy installed (tested with 2.3.5). It checks 56 defined combinations against Python statistics and NumPy, verifies the unavailable combinations and compares recorded display text. After reviewing deliberate changes, regenerate with `python record_libraries.py --write`. The browser does not need NumPy installed.
 
 The Playwright suite checks recorded decimal formatting, sample variance, singleton and empty history, the flat-history guard, negative cutoff ties, disagreement with a manual rule, all repair starters and independent solutions, real division errors, guarded battery transfer and export/import. Screenshots cover the statistical warning view in both engines.
+
+## M6 coverage
+
+Run `python verify.py` for 7,872 CPython trace comparisons, including 72 M6 examples across six lessons, four timestamps and three stream scenarios. Run `python record_pandas.py` with Pandas 2.2.3 to compare three recorded tables and arrays with plain Python, including feature order, chronological row identifiers, missing-value filtering and zero retention.
+
+The browser suite tests timestamp selection, absent keys, dictionary and None state, feature-label choices, skipped branches, offline repair and independent work, and transfer to solar and oxygen. It also checks keyboard entry, progress persistence and responsive screenshots in both engines. Learner performance, screen reader use and physical devices require separate evaluation.

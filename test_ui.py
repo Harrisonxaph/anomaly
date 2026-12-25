@@ -454,6 +454,84 @@ with sync_playwright() as p:
         page.set_input_files("#file", download.value.path())
         page.wait_for_function("JSON.parse(localStorage.anomaly).k===25")
         assert json.loads(page.evaluate("localStorage.anomaly")) == data
+
+        click("go0")
+        page.focus('[data-act="multi"]')
+        page.keyboard.press("Enter")
+        assert "Label readings" in txt("h1")
+        solutions = [
+            'readings = {"temperature": heat, "charge": level}\nprint(readings["temperature"], readings["charge"])',
+            'print(readings["charge"])',
+            'readings = station[tick]\nprint(readings["temperature"])',
+            'print(battery.get(tick))',
+            'level = readings["charge"]\nif level is not None:\n    print(level)',
+            'level = readings["charge"]\nif level is not None:\n    print([readings["temperature"], level])',
+        ]
+        for k, code in enumerate(solutions, 26):
+            page.select_option("#lesson", str(k))
+            if k == 28:
+                page.select_option("#tick", "2")
+                for _ in range(4):
+                    click("step")
+                assert "(dict)" in txt("#trace")
+                assert txt("#trace code:last-child").split("›")[-1].strip() == "76"
+            if k == 29:
+                page.select_option("#telemetry", "1")
+                page.select_option("#tick", "0")
+                page.select_option("#multiAnswer", "72 None")
+                click("multiGuess")
+                assert "Correct" in txt("#feedback")
+                for _ in range(6):
+                    click("step")
+                assert "(NoneType)" in txt("#trace")
+                assert "(str)" in txt("#trace")
+                assert txt("#trace code:last-child").split("›")[-1].strip() == "72 None"
+            if k == 30:
+                for _ in range(4):
+                    click("step")
+                assert "Skip the block" in txt("#trace")
+                page.select_option("#telemetry", "2")
+                page.select_option("#tick", "1")
+                for _ in range(4):
+                    click("step")
+                assert txt("#trace code:last-child").split("›")[-1].strip() == "0"
+            if k == 31:
+                page.select_option("#multiAnswer", "[95, 0]")
+                click("multiGuess")
+                assert "Correct" in txt("#feedback")
+                for _ in range(5):
+                    click("step")
+                page.click(".multi-panel summary")
+                assert "95." in txt("#pandasMatrix")
+                assert "72." not in txt("#pandasMatrix")
+                click("multiLabels")
+                assert "leak" in txt("#reason")
+                click("multiFeatures")
+                assert "Correct" in txt("#reason")
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m6-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/multiple-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            assert "First difference" in run(page.input_value("textarea"))
+            click("task1")
+            assert "passed" in run(code)
+            if k == 29:
+                assert "KeyError" in run("print(battery[tick])")
+            if k == 31:
+                click("task2")
+                assert "passed" in run(
+                    'level = readings["oxygen"]\nif level is not None:\n    print([readings["solar"], level])'
+                )
+                assert "Line 1" in run("import pandas")
+            click("go1")
+        page.reload()
+        assert page.input_value("#lesson") == "31"
+        assert page.input_value("#telemetry") == "2"
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))["events"]
+        assert ["Verified cases", 31, True, 2] in evidence
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:
