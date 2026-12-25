@@ -45,3 +45,7 @@ Isolation Forest uses repeated random threshold splits over historical numeric f
 ## PyTorch · M11
 
 PyTorch represents input batches as tensors and automatically differentiates operations that depend on weights. A bias-free Linear layer multiplies features by weights, and Sequential feeds one layer into the next. MSELoss compares the reconstructed inputs with the original batch. SGD subtracts the learning rate times each gradient. A two-feature encoder and decoder can be replayed with ordinary Python multiplication and addition. Tensor operations and automatic gradients save work for larger models. Their outputs still depend on scaling, historical coverage, the network design and cutoff selection. The lab records a PyTorch 2.7.1 CPU run. Its browser practice uses restricted MicroPython and never imports a tensor library.
+
+## Chronological baseline monitoring · M12
+
+A time series pairs each measurement with its timestamp. A fixed baseline fits from a selected historical block. A rolling baseline recalculates from a bounded preceding window. Both accept sensor readings and produce a baseline, residual and optional warning. The plain Python equivalents use indexing, an earlier slice, a quality guard and sum divided by count. Engineers use a fixed reference to preserve visibility of long shifts and a rolling reference to follow changing normal conditions. Missing data and contamination can undermine either method. Rolling updates can absorb a slow fault. Chronological validation and independent inspections help measure these trade-offs.

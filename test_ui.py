@@ -957,6 +957,113 @@ with sync_playwright() as p:
         evidence = json.loads(page.evaluate("localStorage.anomaly"))
         assert evidence["aeLocked"] == 1
         assert ["Verified cases", 60, True, 2] in evidence["events"]
+        click("go0")
+        page.focus('[data-act="change"]')
+        page.keyboard.press("Enter")
+        assert "Read a time series" in txt("h1")
+        solutions = [
+            "print(times[index], readings[index])",
+            "print(sum(past) / len(past))",
+            "count = len(past)\nif count > 0:\n    print(sum(past) / count)",
+            "if reading is not None and valid:\n    print(reading)",
+            "print(fixed_gap > cutoff, rolling_gap > cutoff)",
+            "if warning is not None:\n    print(fault and not warning)",
+        ]
+        for k, code in enumerate(solutions, 61):
+            page.select_option("#lesson", str(k))
+            if k == 61:
+                click("changeReplay")
+                assert page.input_value("#changePoint") == "0"
+                click("changeNext")
+                assert "t2" in txt("#monitorReading")
+                page.select_option("#changeSpeed", "2")
+                click("changePlay")
+                page.wait_for_function('document.querySelector("#changePoint").value === "2"')
+                click("changePause")
+                assert "Paused" in txt("#changePlayback")
+                page.select_option("#changeScenario", "2")
+                page.fill("#changeSeed", "14")
+                page.keyboard.press("Tab")
+                assert page.input_value("#changeSeed") == "14"
+                click("changeReset")
+                assert page.input_value("#changeScenario") == "0"
+            if k == 62:
+                page.select_option("#changeScenario", "7")
+                click("changeEvent")
+                assert "t13" in txt("#monitorReading")
+                page.fill("#changeGuess", "72")
+                click("changeCheck")
+                assert "Correct" in txt("#feedback")
+            if k == 63:
+                page.select_option("#changeScenario", "5")
+                page.select_option("#changePoint", "15")
+                assert "Unavailable" in txt(".change-comparison")
+                page.fill("#changeGuess", "unavailable")
+                click("changeCheck")
+                assert "Correct" in txt("#feedback")
+                page.select_option("#changeWidth", "6")
+                assert "t10" in txt("#monitorHistory")
+                page.select_option("#changeWidth", "3")
+            if k == 64:
+                page.select_option("#changeScenario", "6")
+                click("changeEvent")
+                assert "140" in txt("#monitorReading")
+                assert "Rejected" in txt("#monitorReading")
+                click("changeNext")
+                assert "140" not in txt("#monitorHistory")
+            if k == 65:
+                page.select_option("#changeScenario", "3")
+                click("changeEvent")
+                assert "t14" in txt("#monitorReading")
+                page.select_option("#changeGuess", "True False")
+                click("changeCheck")
+                assert "Correct" in txt("#feedback")
+                for _ in range(5):
+                    click("step")
+                assert "True False" in txt("#trace code:last-child")
+                page.set_viewport_size({"width":1440,"height":950})
+                if engine == "chromium":
+                    page.screenshot(path="evidence/change-baselines.jpg", full_page=True)
+            if k == 66:
+                page.select_option("#changeScenario", "8")
+                click("changeReveal")
+                t9 = page.get_by_role("row").filter(has=page.get_by_role("rowheader",name="t9",exact=True))
+                assert t9.get_by_role("cell").all_inner_texts()[0] == "70"
+                assert t9.get_by_role("cell").all_inner_texts()[-1] == "No"
+                click("changeFreeze")
+                assert "Fault" not in page.locator(".evaluation-table").last.inner_text()
+                click("changeFinalReveal")
+                t17 = page.get_by_role("row").filter(has=page.get_by_role("rowheader",name="t17",exact=True))
+                assert t17.get_by_role("cell").all_inner_texts()[0] == "70"
+                assert t17.get_by_role("cell").all_inner_texts()[-1] == "Yes"
+                final = page.locator(".evaluation-table").last.inner_text()
+                page.select_option("#changeCutoff", "4")
+                assert page.locator(".evaluation-table").last.inner_text() == final
+                assert "cutoff 6 °C" in txt("#change-locked")
+                for width in [375, 390, 430, 768, 820, 1024, 1440]:
+                    page.set_viewport_size({"width": width, "height": 950})
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.screenshot(path=f"/tmp/m12-{engine}{width}.png", full_page=True)
+                    if engine == "chromium" and width in [390, 1440]:
+                        page.screenshot(path=f"evidence/change-{width}.jpg", full_page=True)
+            page.locator(".strip [data-act=go2]").click()
+            diagnostic = run(page.input_value("textarea"))
+            assert ("ZeroDivision" if k == 63 else "First difference") in diagnostic
+            click("task1")
+            assert "passed" in run(code)
+            if k == 66:
+                click("task2")
+                assert "passed" in run(
+                    "count = len(past)\nif count > 0:\n    baseline = sum(past) / count\n    print(abs(current - baseline) > cutoff)"
+                )
+                assert "Line 1" in run("import math")
+            click("go1")
+        page.reload()
+        assert page.input_value("#changeCutoff") == "4"
+        assert page.locator(".evaluation-table").last.inner_text() == final
+        evidence = json.loads(page.evaluate("localStorage.anomaly"))
+        assert evidence["changeLocked"]["scenario"] == 8
+        assert ["Verified cases", 66, True, 2] in evidence["events"]
         click("go1")
         page.select_option("#lesson", "3")
         for width in [375, 390, 430, 768, 820, 1024, 1440]:

@@ -27,7 +27,25 @@ import {partitionPath,isolationTrace,forestReport,tails} from './isolation.js'
 import {isolationRecords} from './isolation-records.js'
 import {reconstructionTrace,reconstructionReport,cutoffs,rebuild,transform,history} from './reconstruction.js'
 import {torchRecord} from './torch-records.js'
+import {changeTrace,scan,stream,comparison} from './monitoring-change.js'
 const samples=[]
+assert.deepEqual(stream(0,13).map(r=>r.value),stream(8,13).map(r=>r.value))
+assert.notDeepEqual(stream(2,13),stream(2,14))
+const slow=scan({scenario:3,seed:13,width:3,cutoff:6})
+assert.deepEqual([slow[13].fixedWarning,slow[13].rollingWarning],[true,false])
+const blank=scan({scenario:5,seed:13,width:3,cutoff:6})
+assert.equal(blank[15].rolling,null)
+assert.ok(scan({scenario:6,seed:13,width:3,cutoff:6})[12].rollingHistory.every(r=>r.quality==="Valid"))
+const drift={scenario:8,seed:13,width:3,cutoff:6}
+assert.equal(comparison(drift,"validation",true).rows[0].fault,false)
+assert.equal(comparison(drift,"final",true).rows[0].fault,true)
+for(const changeScenario of [0,1,2,3,4,5,6,7,8])
+for(const changePoint of [8,11,13,15])
+for(const changeWidth of [3,6])
+for(const changeCutoff of [4,6,8])
+for(let k=61;k<=66;k++)
+ samples.push(changeTrace(k,{changeScenario,changePoint,changeWidth,changeCutoff}))
+
 for(const aePoint of [0,1,2,3])
 for(const k of [55,56,57,58])
  samples.push(reconstructionTrace(k,{aePoint},torchRecord))
