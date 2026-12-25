@@ -47,3 +47,9 @@ Verified 7,800 reference traces and 56 statistics/NumPy comparisons. Chromium an
 Lessons 27–32 progress from construction and key lookup to nested records, timestamp alignment, a missing-value guard and a fixed feature order. The learner can compare three battery streams and run six repair and independent exercises, then apply the guard and feature order to solar and oxygen. The Pandas comparison includes copyable fixtures and recorded tables. Its layout uses the full lesson width so the code is readable side by side on desktop.
 
 Verified 7,872 CPython traces, three Pandas tables and matrices and 56 prior statistics and NumPy results. Chromium and WebKit exercised the lessons and local offline practice. The browser suite includes seven viewport widths. Physical devices, assistive technology and learner outcomes require separate checks. M7 introduces evaluation with withheld event labels and manually counted outcomes.
+
+## M7 — Evaluating detection
+
+Lessons 33–39 teach and, or, not, outcome classification, hand tallying, precision and recall. Learners calculate the earlier scores, practise both undefined denominators, and lock a threshold before viewing the final-period outcomes. The later score is insulated from changes to the earlier experiment. The cooling transfer exercise tests missed-fault logic in local Python.
+
+The verifier checks 8,448 traces against CPython. The browser verification covers the usual seven widths with Chromium and WebKit. A narrow report table overflow was corrected by displaying the outcome with its inspection result. Physical devices, assistive technology and learner outcomes require separate checks. M8 introduces unsupervised fitting using historical features and separate evaluation.

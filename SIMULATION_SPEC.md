@@ -31,3 +31,9 @@ Subtract the mean from the current reading, divide by standard deviation and com
 ## M6 fixtures
 
 The alignment exercise uses four synthetic timestamps t1–t4 on one fictional clock. Engine temperature in °C is 72, 95, 76 and 74. The complete charge stream in percent is 62, 61, 59 and 58. The delayed stream starts at t2 with 61, 59 and 58. The zero example changes t2 to 0%. Fixtures are independent of the seeded station stream. They join on time keys and preserve engine order. Only battery can be missing. No fill or extrapolation is applied. Complete rows are selected for the feature matrix. Time remains a row identifier and any eventual event labels must come from a separate evaluation source.
+
+## M7 evaluation fixtures
+
+Two disjoint fictional periods share a clock. Earlier t1–t6 is for tuning and later t7–t12 is reserved for final evaluation. The inspection script marks t2, t4, t8, t9, t11 and t12 as faults independently of the temperature rule. The rule consumes engine temperature in °C and an explicit limit of 70, 80 or 100 °C. It warns strictly above the limit. Battery charge is used only by the introductory Boolean examples.
+
+At 80 °C the earlier scores are TP 1, FP 2, TN 2 and FN 1. The later scores are TP 2, FP 1, TN 1 and FN 2. The 100 °C limit gives no warnings. The recall drill filters earlier normal observations to show a no-fault denominator. These edge cases teach undefined ratios and are not alternative evaluation populations. Report metrics per observation and preserve every observation in the final period.
