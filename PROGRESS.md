@@ -71,3 +71,9 @@ Verified 9,711 traces with CPython and checked all 18 fit settings against sciki
 Lessons 51–55 trace a threshold, count splits, average teaching paths, explain positive anomaly score direction and evaluate the seeded estimator. The visual partitions follow Step, Back and Play, with text descriptions and reduced-motion support. The validation period compares the forest with an identical-window fixed rule and nearest-distance detector. The final report preserves the chosen seed and tail. The cooling exercise checks use of an unrounded score and strict warning cutoff.
 
 Verified 9,783 CPython traces. Reconstructed 40 fitted scores from tree paths and checked eight paired report settings against Python calculations. Chromium and WebKit covered the lessons, responsive captures and offline editor. The recorded model does not execute live in the browser. Physical devices, assistive technology and learner outcomes remain open. M11 introduces reconstructions and small autoencoders.
+
+## M11 — Autoencoders
+
+Lessons 56–61 teach feature shape, a weighted encoder, decoding, per-feature squared errors, a gradient descent update and validation thresholding. The chart uses five measured checkpoints from a four-weight CPU PyTorch model. A later probe can be replayed using measured checkpoint weights while the historical fit remains fixed. The comparison exposes a joint-high fault with very low reconstruction error. The final cutoff stays locked and the solar-and-charge transfer runs locally.
+
+Verified 9,822 CPython traces, five training checkpoints, the first gradient update, 12 reconstructions and six paired reports. Chromium and WebKit covered the lessons and seven viewport widths, including offline practice. The browser shows recorded training and plain numerical replay. Physical devices, assistive technology and learner outcomes remain open. M12 introduces behavior that changes over time.

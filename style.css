@@ -942,3 +942,42 @@ textarea {
 .iso-baselines {
   width: 24%;
 }
+
+.ae-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 1rem 0;
+}
+.ae-flow > div {
+  border: 1px solid #36506d;
+  border-radius: 0.55rem;
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.ae-flow > div:nth-child(2) {
+  background: #10354a;
+}
+.ae-flow b {
+  display: block;
+  margin-top: 0.35rem;
+}
+.ae-chart {
+  margin: 1rem 0;
+}
+.ae-chart svg {
+  display: block;
+  width: 100%;
+  fill: #c1cfe1;
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.ae-loss-line {
+  fill: none;
+  stroke: #80e8e9;
+  stroke-width: 2px;
+}
+.ae-loss-selected {
+  fill: #ffca72;
+}

@@ -25,7 +25,29 @@ import {learningTrace,fitHistory,predictHistory,evaluateHistory} from './learnin
 import {cluster,clusteringTrace,minimums,points,trainingRange} from './clustering.js'
 import {partitionPath,isolationTrace,forestReport,tails} from './isolation.js'
 import {isolationRecords} from './isolation-records.js'
+import {reconstructionTrace,reconstructionReport,cutoffs,rebuild,transform,history} from './reconstruction.js'
+import {torchRecord} from './torch-records.js'
 const samples=[]
+for(const aePoint of [0,1,2,3])
+for(const k of [55,56,57,58])
+ samples.push(reconstructionTrace(k,{aePoint},torchRecord))
+for(const aeCheckpoint of [0,1,2,3,4]) {
+ const fitted=torchRecord.checkpoints[aeCheckpoint]
+ const average=history.reduce((sum,row)=>sum+rebuild(transform(row),fitted).mse,0)/history.length
+ assert.ok(Math.abs(average-fitted.loss)<1e-14)
+ samples.push(reconstructionTrace(59,{aeCheckpoint},torchRecord))
+}
+for(const [aeCutoff,cutoff] of cutoffs.entries())
+for(const aeRow of [0,1,2,3,4,5]) {
+ const validation=reconstructionReport("validation",torchRecord,cutoff,false)
+ assert.ok(validation.rows.every(row=>!("fault" in row)))
+ assert.equal(validation.rows.at(-1).time,14)
+ assert.equal(reconstructionReport("final",torchRecord,cutoff,false).rows[0].time,15)
+ samples.push(reconstructionTrace(60,{aeCutoff,aeRow},torchRecord))
+}
+const missed=reconstructionReport("validation",torchRecord,0.012,true).rows[4]
+assert.deepEqual([missed.fault,missed.model,missed.rule],[true,false,true])
+
 assert.deepEqual(partitionPath(90,0),[{cut:82,left:false,members:[90]}])
 assert.equal(partitionPath(71,0).length,4)
 for(const isoPoint of [0,1,2,3])

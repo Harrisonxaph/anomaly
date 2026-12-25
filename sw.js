@@ -1,4 +1,4 @@
-const cache = "anomaly-m10-v1";
+const cache = "anomaly-m11-v1";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -20,6 +20,8 @@ self.oninstall = (e) =>
             "learning.js",
             "clustering.js",
             "isolation.js",
+            "reconstruction.js",
+            "torch-records.js",
             "isolation-records.js",
             "dbscan-records.js",
             "sklearn-records.js",
